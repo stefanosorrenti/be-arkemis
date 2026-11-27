@@ -8,7 +8,7 @@ Il progetto realizza il backend REST di un gestionale per un solo studio pedagog
 
 Questo documento consolida CANVAS.md e le decisioni successive approvate dal proprietario. CANVAS.md rimane il documento iniziale; questa specifica prevale sulle sue indicazioni superate. Prima di implementare una funzionalità occorre consultare la documentazione pertinente e aggiornarla quando cambiano le decisioni.
 
-Database, API e architettura sono documentati nei file 03, 04 e 02. Piano e aggiornamenti funzionali descritti sono approvati; il 27 novembre 2026 è stato autorizzato esclusivamente il passo 1 (ambiente e base FastAPI). Lo stato effettivo è in [05-stato-lavori.md](05-stato-lavori.md).
+Database, API e architettura sono documentati nei file 03, 04 e 02. Piano e aggiornamenti funzionali descritti sono approvati; il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI) e 2 (SQL iniziale e dati fittizi). Lo stato effettivo è in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Utenti e permessi
 
@@ -206,6 +206,6 @@ P1 comprende principalmente endpoint di sola lettura duplicati da altre risposte
 
 - Fase 2: modello ER, campi tecnici, vincoli, relazioni e politiche di cancellazione consolidati in [03-database.md](03-database.md).
 - Fase 3: endpoint, payload, risposte, errori, autorizzazioni e priorità consolidati in [04-api.md](04-api.md).
-- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: autorizzato esclusivamente il passo 1 il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti come approvato dal proprietario.
+- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: passi 1 e 2 autorizzati e completati il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti. Il passo 3 richiede nuova conferma.
 
-I documenti 01–04 sono aggiornati con le decisioni approvate il 26 novembre 2026. L'autorizzazione attuale comprende soltanto ambiente e base FastAPI del passo 1. SQL, modelli e API funzionali richiedono le successive conferme; nessuna modifica ai requisiti funzionali. Ogni decisione successiva che modifica il comportamento funzionale dovrà aggiornare anche questo documento.
+I documenti 01–04 sono aggiornati con le decisioni approvate il 26 novembre 2026. Sono stati realizzati ambiente/base FastAPI e SQL iniziale con dati fittizi; i requisiti funzionali restano invariati. Modelli e API funzionali richiedono le successive conferme. Ogni decisione successiva che modifica il comportamento funzionale dovrà aggiornare anche questo documento.

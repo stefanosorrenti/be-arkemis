@@ -1,8 +1,8 @@
 # Architettura tecnica e piano di implementazione
 
-Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passo 1 autorizzato il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 27 novembre 2026. Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
+Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1 e 2 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 27 novembre 2026. Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
 
-Questo documento descrive scelte tecniche e struttura prevista. Il 27 novembre 2026 il proprietario ha autorizzato esclusivamente il passo 1: ambiente, dipendenze, app minima e configurazione. SQL, modelli e moduli di dominio restano subordinati all'autorizzazione dei rispettivi passi. Le precedenti proposte di Alembic, Docker, uv, Ruff e test automatici sono superate; non fanno parte del progetto.
+Questo documento descrive scelte tecniche e struttura prevista. Il 27 novembre 2026 il proprietario ha autorizzato i passi 1 e 2: ambiente, dipendenze, app minima/configurazione e SQL iniziale con dati fittizi. Modelli e moduli di dominio restano subordinati all'autorizzazione dei rispettivi passi. Le precedenti proposte di Alembic, Docker, uv, Ruff e test automatici sono superate; non fanno parte del progetto.
 
 Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md), [API e priorità](04-api.md). I contratti approvati restano validi; le scelte organizzative approvate diventano operative limitatamente al passo autorizzato. Le rotte e i filtri P1 non fanno parte della prima implementazione.
 
@@ -40,7 +40,7 @@ Baseline approvata il 27 novembre 2026: Python 3.12, PostgreSQL 16, SQLAlchemy 2
 
 venv isola le librerie del progetto dentro WSL, pip le installa. requirements.txt registra le dipendenze dirette e transitive effettivamente installate, con versioni bloccate. Non sono previsti uv, uv.lock o tool aggiuntivi di gestione dell'ambiente. La virtualenv .venv è stata creata e lo stack approvato installato nel passo 1; i pacchetti per SQL/JWT/PDF non implicano implementazione dei relativi moduli.
 
-Il server PostgreSQL esistente è stato verificato in WSL: cluster 16/main, versione 16.15, porta 5432, online. Una lettura sul database amministrativo postgres con il ruolo locale stefa ha confermato versione e disponibilità di btree_gist 1.7, non installata in quel database. Nessun database, ruolo o estensione è stato creato/modificato. L'API gira nella virtualenv WSL; DATABASE_URL è già validata nel formato, ma il collegamento applicativo arriva al passo 3 dopo l'inizializzazione esplicita del passo 2. Non si crea un database separato per test automatici.
+Il server PostgreSQL esistente è stato verificato in WSL: cluster 16/main, versione 16.15, porta 5432, online. Una lettura sul database amministrativo postgres con il ruolo locale stefa ha confermato versione e disponibilità di btree_gist 1.7, non installata in quel database. Questa ispezione del passo 1 non aveva creato database, ruoli o estensioni. Nel successivo passo 2 sono stati creati be_arkemis, il ruolo be_arkemis_app e btree_gist nel solo database del progetto. L'API gira nella virtualenv WSL; DATABASE_URL è già validata nel formato, ma il collegamento applicativo arriva al passo 3 dopo l'inizializzazione esplicita del passo 2. Non si crea un database separato per test automatici.
 
 Riferimenti: [venv e pip](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/), [installazione Psycopg 3](https://www.psycopg.org/psycopg3/docs/basic/install.html), [JWT e password in FastAPI](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/), [PdfReader](https://pypdf.readthedocs.io/en/latest/modules/PdfReader.html).
 
@@ -117,7 +117,7 @@ be-arkemis/
 │   └── storage/
 │       └── local.py
 ├── sql/
-│   └── init.sql                # Futuro file SQL, non creato ora
+│   └── init.sql                # Schema e demo implementati nel passo 2
 ├── docs/
 ├── requirements.txt
 ├── .gitignore
@@ -218,15 +218,17 @@ Riferimento: [transazioni SQLAlchemy](https://docs.sqlalchemy.org/en/20/orm/sess
 
 ## 8. Database e file SQL iniziale
 
-Si usa PostgreSQL già installato. Resta necessaria btree_gist per l'esclusione degli intervalli: è un'estensione PostgreSQL, distinta dall'estensione VS Code. La sua disponibilità e i permessi verranno verificati al setup, senza installazioni in questo passaggio o a ogni richiesta.
+Si usa PostgreSQL già installato. Resta necessaria btree_gist per l'esclusione degli intervalli: è un'estensione PostgreSQL, distinta dall'estensione VS Code. Disponibilità e permessi sono stati verificati; btree_gist 1.7 è stata creata in be_arkemis durante il passo 2. Nessuna installazione a ogni richiesta.
 
-Nessuna migrazione o Alembic. Dopo l'approvazione del progetto e l'autorizzazione a scrivere codice verrà preparato un file SQL iniziale (percorso proposto sql/init.sql), con sezioni leggibili per estensione, tabelle, vincoli, indici e dati fittizi INSERT. Il proprietario potrà modificarne i dati per la dimostrazione. Il file non viene creato ora.
+Nessuna migrazione o Alembic. Il passo 2 ha realizzato sql/init.sql con sezioni per controllo del database vuoto, estensione, tabelle/vincoli, indici e dati fittizi INSERT. Una sola transazione contiene schema e popolamento; il file rifiuta database di sistema e database con relazioni utente esistenti, senza DROP o reset. Il proprietario può modificare i demo per una futura inizializzazione, non applicare il file come aggiornamento a dati esistenti.
 
-Il file è destinato a un database vuoto del progetto, selezionato esplicitamente. La creazione del contenitore database e la connessione saranno spiegate nel README secondo lo strumento usato: CREATE DATABASE/connessione non si mescolano alla transazione che crea tabelle e inserisce dati. Non si aggiungono DROP o reset distruttivi automatici. Rieseguire l'inizializzazione su dati esistenti non è una procedura di aggiornamento.
+Il file è destinato a un database vuoto del progetto, selezionato esplicitamente. La creazione del contenitore database e la connessione sono spiegate nel README secondo lo strumento usato: CREATE DATABASE/connessione non si mescolano alla transazione che crea tabelle e inserisce dati. Non si aggiungono DROP o reset distruttivi automatici. Rieseguire l'inizializzazione su dati esistenti non è una procedura di aggiornamento.
 
 SQLAlchemy rimane l'ORM per le operazioni dell'API; non serve Alembic per usarlo. I modelli Python devono rispecchiare il file SQL. Non si usa create_all all'avvio e non si mantengono due procedure concorrenti per generare lo schema. Nomi stabili dei vincoli e attenzione a FK composte, indici lower(name) ed esclusione GiST restano necessari.
 
 Se cambierà lo schema, si aggiorneranno documentazione, SQL iniziale e modelli. Modificare il file SQL non modifica un database già creato: l'eventuale adeguamento manuale sarà esplicito e non comporterà perdita automatica dei dati. Il file iniziale può essere versionato in Git senza introdurre un sistema di migrazioni.
+
+Setup del passo 2: database be_arkemis di proprietà amministrativa di stefa; ruolo distinto be_arkemis_app con LOGIN, inizialmente creato senza password, non superuser, senza CREATEDB/CREATEROLE. Ha CONNECT, USAGE dello schema, SELECT/INSERT/UPDATE/DELETE sulle tabelle e USAGE/SELECT sulle sequenze, senza CREATE o proprietà degli oggetti. Il README descrive creazione e concessioni separatamente dal SQL dello schema e il comando interattivo per impostare localmente la password prima del passo 3. Nessuna credenziale PostgreSQL è salvata nel repository; nessun cambiamento a configurazione del server o ad altri database.
 
 ## 9. Configurazione e ambiente
 
@@ -275,11 +277,11 @@ La gestione dei guasti resta una responsabilità del codice, senza introdurre un
 
 ## 11. Primo pedagogista e dati dimostrativi
 
-Il file SQL iniziale includerà dati fittizi coerenti, compreso un pedagogista dimostrativo, evitando un comando seed separato. Le password salvate negli INSERT saranno hash Argon2 compatibili con pwdlib, mai testo in chiaro nella colonna password_hash. Le credenziali dimostrative saranno identificate come tali nelle istruzioni locali; non si useranno credenziali reali nel file versionato. La generazione degli hash avverrà successivamente, dopo autorizzazione a implementare, senza rendere obbligatoria la cartella scripts.
+Il file SQL iniziale include dati fittizi coerenti: un pedagogista, due educatori attivi e uno disattivato, oltre a ragazzi, cataloghi e incontri dimostrativi. Gli INSERT contengono hash Argon2 generati con pwdlib e verificati anche dopo il salvataggio; nessuna password in chiaro nella colonna password_hash. Le credenziali pubbliche dei soli account demo sono nel README e non sono password PostgreSQL o chiavi JWT. Nessun comando seed separato o cartella scripts.
 
-Gli ID generati potranno essere collegati mediante INSERT/RETURNING o query sui dati iniziali; se si sceglieranno ID espliciti dovranno essere riallineate le sequenze. Il metodo concreto sarà stabilito durante la scrittura SQL. Nessuna parte dell'app deve presupporre che un ruolo corrisponda a un ID fisso.
+Gli ID demo sono generati con INSERT ... RETURNING e conservati in variabili locali di un blocco DO, senza ID espliciti e senza riallineare sequenze. Nessuna parte dell'app deve presupporre che un ruolo corrisponda a un ID fisso.
 
-La sezione dei dati fittizi sarà chiaramente separata dalla definizione delle tabelle nello stesso file, per poterla modificare o omettere. Nessun seed automatico all'avvio, nessun reset implicito del database. Eventuali record documents non devono puntare a PDF inesistenti: si lascerà il caricamento alle API o si forniranno file dimostrativi coerenti quando autorizzati.
+La sezione dei dati fittizi è chiaramente separata dalla definizione delle tabelle nello stesso file, per poterla modificare o omettere. Nessun seed automatico all'avvio, nessun reset implicito del database. Eventuali record documents non devono puntare a PDF inesistenti: si lascerà il caricamento alle API o si forniranno file dimostrativi coerenti quando autorizzati.
 
 Gli INSERT devono includere versioni e autori validi: appuntamenti/attività con updated_by riferito a un account demo, outcome_* valorizzati soltanto per completed/no_show e sessioni soltanto per completed. Gli esempi rispettano durate, cardinalità, descrizioni, presenze e primo utilizzo dei cataloghi. Queste regole non sono tutte garantite dalle sole FK: i dati dimostrativi vanno controllati esplicitamente prima delle prove API.
 
@@ -332,7 +334,7 @@ Per i documenti verificare anche classificazione/upload contro disattivazione o 
 
 ## 13. Ordine di realizzazione approvato
 
-Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun passo il 25 novembre 2026. Il piano sostituisce l'ordine precedente. La conferma del 25 novembre riguardava la pianificazione. Il 27 novembre è stato autorizzato soltanto il passo 1; ogni passo successivo richiede una nuova conferma. Tutti i blocchi funzionali sotto indicati riguardano P0; filtri e rotte P1 restano rinviati.
+Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun passo il 25 novembre 2026. Il piano sostituisce l'ordine precedente. La conferma del 25 novembre riguardava la pianificazione. Il 27 novembre sono stati autorizzati e completati i passi 1 e 2; ogni passo successivo richiede una nuova conferma. Tutti i blocchi funzionali sotto indicati riguardano P0; filtri e rotte P1 restano rinviati.
 
 | Passo | Contenuto | Risultato osservabile e motivo dell'ordine |
 |---|---|---|
@@ -371,4 +373,4 @@ Il piano non assegna tempi stimati senza conoscere la scadenza e la velocità di
 8. Appuntamenti scheduled con fine ancora futura, compresi quelli in corso, impediscono archiviazione/disattivazione. Durata 15–480 minuti, 20 partecipanti, 5.000 caratteri per descrizione e 100 ragazzi per singolo caricamento PDF.
 9. Documenti direttamente associati ai ragazzi, con una materia facoltativa condivisa da tutti gli associati. Raggruppamento virtuale per materia o «Senza materia», senza cartelle né relazioni con sessioni. Materie già usate anche solo in documenti non eliminabili; sostituzione PDF conserva classificazione e collegamenti.
 
-Piano e metodo della sezione 13 sono approvati: non è necessario richiederne nuovamente la conferma. Il passo 1 è stato autorizzato e implementato; risultati delle verifiche e stato corrente sono in [05-stato-lavori.md](05-stato-lavori.md), istruzioni di avvio nel README. Python 3.12/PostgreSQL 16 esistenti sono la baseline approvata. Il prossimo passo è il 2 (SQL iniziale e dati fittizi), non autorizzato. Nessun SQL, modello ORM o modulo di dominio è stato creato.
+Piano e metodo della sezione 13 sono approvati: non è necessario richiederne nuovamente la conferma. I passi 1 e 2 sono stati autorizzati e implementati; risultati delle verifiche e stato corrente sono in [05-stato-lavori.md](05-stato-lavori.md), istruzioni di avvio nel README. Python 3.12/PostgreSQL 16 esistenti sono la baseline approvata. Il prossimo passo è il 3 (collegamento e modelli SQLAlchemy), non autorizzato. SQL e database demo sono presenti; nessun modello ORM o modulo di dominio è stato creato. Il proprietario ha confermato il 27 novembre 2026 di aver impostato la password locale di be_arkemis_app. I permessi sono stati verificati tramite SET ROLE; configurazione DATABASE_URL e verifica della connessione applicativa restano al passo 3.

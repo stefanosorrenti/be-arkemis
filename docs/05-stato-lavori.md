@@ -4,9 +4,9 @@ Aggiornato: 27 novembre 2026. Questo file permette di riprendere in una nuova ch
 
 ## Punto esatto di ripresa
 
-**Fase 4 — implementazione incrementale. Passo 1 completato e verificato; passo 2 non iniziato e non autorizzato.** Nessun lavoro applicativo incompleto da riprendere. Il piano e il metodo della sezione 13 dell'architettura sono già approvati: non richiederne nuovamente l'approvazione.
+**Fase 4 — implementazione incrementale. Passi 1 e 2 completati e verificati il 27 novembre 2026.** Nessun lavoro incompleto sul passo 2; prossimo passo 3, non autorizzato. Il piano e il metodo della sezione 13 dell'architettura sono già approvati: non richiederne nuovamente l'approvazione.
 
-La richiesta di aggiornare questo file o di spiegare il prossimo passo non autorizza a implementarlo. Prima di iniziare il passo 2 attendere una conferma esplicita del proprietario; se arriva nella nuova chat, procedere entro quel perimetro.
+La richiesta di aggiornare questo file o di spiegare il prossimo passo non autorizza a implementarlo. Il passo 2 è stato esplicitamente autorizzato e concluso. Il passo 3 richiede una nuova conferma del proprietario.
 
 ## Contesto e riferimenti autorevoli
 
@@ -43,35 +43,42 @@ Presentazione.md è soltanto un riepilogo personale e non prevale sulle specific
 
 ## Implementato e situazione del workspace
 
-**Passo 1:** .venv Linux; requirements.txt con dipendenze dirette/transitive bloccate; app/main.py con FastAPI e CORS; app/core/config.py con lettura/validazione ambiente; relativi __init__.py; .gitignore; README. Baseline e autorizzazione sono state aggiornate nei documenti 01–04.
+**Passo 1:** .venv Linux, requirements.txt con dipendenze bloccate, app/main.py con FastAPI/CORS, app/core/config.py con os.environ e validazione, __init__.py, .gitignore e README. Verificato il 27 novembre 2026.
 
-**Solo progettato:** SQL, modelli/connessione SQLAlchemy, autenticazione, API di dominio e gestione PDF. Alla rilettura attuale sql/init.sql, app/db e app/models sono assenti; main.py non registra rotte di dominio. Durante il passo 1 non sono stati creati/modificati database, ruoli o estensioni.
+**Passo 2:** sql/init.sql con 12 tabelle, vincoli/indici e btree_gist; blocco demo separato con INSERT ... RETURNING e hash Argon2 pwdlib. Eseguito sul nuovo database locale be_arkemis, proprietario amministrativo stefa, in una sola transazione. Creato il ruolo be_arkemis_app non amministratore, con permessi sui dati e inizialmente senza password. Il proprietario ha confermato il 27 novembre 2026 di averla impostata; il valore non è stato condiviso con l'assistente. Comandi di setup, consultazione e credenziali pubbliche demo sono nel README; specifiche 01–04 aggiornate senza cambiare il modello.
 
-Workspace Linux: /home/stefa/dev/be-arkemis, nella distribuzione WSL Ubuntu-24.04. Usare la .venv Linux e i comandi Bash del README, non una virtualenv Windows. Le variabili e le chiavi casuali della verifica vivevano solo nella shell: una nuova chat/shell non deve presumere che siano ancora impostate. DATABASE_URL era un placeholder: il formato è verificato, la connessione applicativa no. Il server temporaneo è stato arrestato a fine verifica.
+Dati attuali: 4 utenti, 4 ragazzi, 4 materie, 4 tipologie, 7 appuntamenti, 11 partecipazioni, 3 sessioni, 3 attività e 4 attribuzioni. documents, document_students e auth_sessions vuote. Appuntamenti programmati demo al 28 novembre 2026: sono date fissate all'inizializzazione, non si aggiornano automaticamente.
 
-**Repository:** creata dal proprietario. Non presumere che branch, commit o staging siano rimasti quelli della precedente ripresa; consultarli solo in lettura quando necessario.
+**Solo progettato:** engine/Session e modelli SQLAlchemy, autenticazione, API di dominio e gestione PDF. app/db e app/models sono assenti; main.py non registra rotte di dominio e non si connette al DB. Nessuna creazione automatica di schema all'avvio.
 
+Workspace Linux: /home/stefa/dev/be-arkemis, WSL Ubuntu-24.04. Python 3.12.3, PostgreSQL 16.15, cluster 16/main su 5432, btree_gist 1.7 nel database del progetto. Usare .venv Linux e comandi Bash del README. Il server FastAPI temporaneo del passo 1 è stato arrestato; ambiente/chiavi non vanno presunti persistenti in una nuova shell.
+
+**Repository:** creata dal proprietario. Prima del passo 2, main risultava collegato a origin/main e .gitignore aveva una modifica del proprietario, preservata. Consultare nuovamente lo stato solo in lettura quando necessario; nessun commit/staging/push eseguito dall'assistente.
 ## Versionamento riservato al proprietario
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
 
-## Verifiche eseguite nel passo 1 — 27 novembre 2026
+## Verifiche eseguite — 27 novembre 2026
 
-| Controllo | Esito osservato |
+Passo 1 (non ripetuto nel passo 2): installazione e pip check riusciti; Uvicorn avviato/arrestato; Swagger nel browser e /docs, /redoc, /openapi.json con 200 e paths vuoto; rotte di dominio assenti. Verificati CORS, rifiuto delle configurazioni invalide e assenza di segreti nella rappresentazione Settings.
+
+| Verifica del passo 2 | Esito osservato |
 |---|---|
-| Ambiente e dipendenze | Python 3.12.3 in Ubuntu 24.04; venv creata; installazione riuscita; pip check senza incompatibilità; dry-run di requirements.txt con tutti i pin soddisfatti |
-| PostgreSQL, sola lettura | 16.15, cluster 16/main online su 5432; pg_isready positivo; accesso locale al DB amministrativo postgres come stefa; btree_gist 1.7 disponibile, non installata in quel DB |
-| Avvio e documentazione | Uvicorn avviato e arrestato regolarmente; /docs, /redoc e /openapi.json: 200; paths vuoto; Swagger nel browser mostra Arkemis API 0.1.0 e “No operations defined in spec!” |
-| Perimetro e CORS | / e /api/v1/students: 404; preflight locale con header di versione: 200; origine estranea: 400 senza allow-origin |
-| Configurazione | Rifiutati segreto mancante, chiavi uguali, booleano invalido, TTL zero, origine wildcard e cookie non Secure in production |
-| Default e riservatezza | 60 minuti, 7 giorni, 10000000 byte; rappresentazione Settings senza URL database o chiavi |
+| Esecuzione SQL e ispezione catalogo PostgreSQL | COMMIT riuscito; 12 tabelle, btree_gist 1.7, indici, GiST e FK composte presenti |
+| Coerenza dei demo | Zero anomalie nelle query per esiti/sessioni, cardinalità, presenze delle attività, sovrapposizioni dei ragazzi, risorse programmate attive, autori e primo utilizzo cataloghi |
+| Hash e identity | Tutti i 4 hash salvati verificano le password demo con pwdlib; 7 sequenze coerenti con gli ID |
+| Durata e conflitti educatore | 14/481 minuti e frazioni rifiutati; 15/17/480 ammessi; consecutivi ammessi, sovrapposizione rifiutata dal GiST |
+| Unicità e CHECK | Rifiutati catalogo duplicato con maiuscole diverse, email duplicata, versione zero e traccia esito incompleta; descrizione 5000 ammessa, 5001 e soli spazi rifiutati |
+| FK e cancellazioni | Rifiutati educatore inesistente, partecipante esterno all'incontro, sessione errata dell'attività, eliminazione materia usata e sessione con attività; DELETE attività rimuove solo i suoi collegamenti, preservando sessione e ragazzi |
+| Permessi applicativi | Tramite SET ROLE be_arkemis_app: lettura/modifica/cancellazione dati consentite, CREATE TABLE rifiutato; ruolo non superuser, senza CREATEDB/CREATEROLE; password non ancora impostata al momento di questa prova |
+| Riesecuzione init.sql | Rifiutata dal controllo del database non vuoto; dati conservati |
 
-Prove manuali con terminale, curl e browser; Postman non usato nel passo 1, privo di API di dominio. Queste prove non verificano SQL, autenticazione o PDF. Nell'ultimo aggiornamento documentale sono stati riletti codice/file e stato Git; le prove di esecuzione sopra non sono state ripetute.
+Prove manuali via psql e comandi temporanei Python, senza suite automatica, nuovi file di test o DB separato. Le prove di modifica hanno usato SAVEPOINT e ROLLBACK finale, conservando i demo. Nessuna verifica UI VS Code o Postman in questo passo. Non ancora verificati login TCP di be_arkemis_app, modelli/API o concorrenza applicativa; le query sui demo non implementano i futuri servizi.
 
 ## Prossima azione dopo autorizzazione
 
-**Passo 2 — SQL iniziale e dati fittizi.** Leggere soprattutto 03-database.md, sezioni 8/11/13 dell'architettura e le regole funzionali/API pertinenti. Spiegare i file prima delle modifiche, poi preparare sql/init.sql con 12 tabelle, btree_gist, vincoli, indici e INSERT coerenti, compresi account demo dei due ruoli con hash pwdlib.
+**Passo 3 — collegamento e modelli SQLAlchemy, non autorizzato.** Leggere 03-database.md, SQL reale e sezioni pertinenti di 02/04; confrontare sempre il database presente con le specifiche. Spiegare i file, poi realizzare engine/Session sincroni, base dichiarativa e modelli/relazioni delle 12 tabelle. Usare lo schema esistente, senza create_all, riesecuzione init.sql o nuovi endpoint di verifica.
 
-Restano da definire/verificare database vuoto del progetto, ruolo applicativo e permessi. Non confondere la connessione amministrativa verificata con una connessione applicativa già pronta. Inizializzare esplicitamente la destinazione scelta, senza DROP/reset automatici, verificare struttura e dati e aggiornare README/stato. La connessione e i modelli SQLAlchemy appartengono al passo 3.
+**Password impostata dal proprietario:** conferma ricevuta il 27 novembre 2026, senza condivisione del valore. Non richiedere di impostarla nuovamente. Nel passo 3, dopo autorizzazione, configurare DATABASE_URL con la credenziale codificata per URL fuori dai file versionati e verificare la connessione. L'assistente non ha eseguito un login TCP con password: SET ROLE e conferma dell'impostazione non equivalgono alla verifica della connessione FastAPI. Non usare il ruolo amministrativo stefa come identità dell'app.
 
-**Autorizzazione attuale: soltanto passo 1, concluso, e aggiornamento documentale. Nessun blocco residuo del passo 1; passo 2 in attesa di conferma.**
+Nessun blocco residuo dello schema/demo del passo 2. Non rieseguire sql/init.sql sul database popolato: non è una migrazione. **Attendere conferma esplicita prima del passo 3; al suo termine fermarsi di nuovo.**

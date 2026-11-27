@@ -2,7 +2,7 @@
 
 Stato: modello consolidato, integrato con autenticazione, correzioni storiche, versioni e tracciabilità minima approvate. Ultimo aggiornamento: 27 novembre 2026 (stato di implementazione; requisiti del 26 novembre invariati).
 
-Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Non sono ancora state implementate tabelle o API di dominio. Il 27 novembre 2026 è stato autorizzato soltanto il passo 1, con Python 3.12/PostgreSQL 16 esistenti; SQL iniziale e modelli restano ai passi 2/3, non autorizzati. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
+Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Il 27 novembre 2026 sono stati completati i passi 1 e 2 con Python 3.12/PostgreSQL 16: le 12 tabelle sono implementate in sql/init.sql e inizializzate con dati fittizi in be_arkemis. Modelli ORM e API di dominio non sono implementati; il passo 3 non è autorizzato. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Scelte generali
 
@@ -60,7 +60,7 @@ Il diagramma esprime anche cardinalità funzionali, come almeno un partecipante 
 
 Vincolo sull'email: `email = lower(btrim(email))`; il backend normalizza prima del salvataggio. Questo rende l'unicità coerente con il login senza distinzione di maiuscole.
 
-Account disattivati anziché eliminati. Nessun cambio ordinario di ruolo per account già usati nello storico. Il ruolo pedagogist consente gestione degli account, non modifica dei dati operativi. Un pedagogista dimostrativo sarà incluso nel futuro file SQL iniziale, con password_hash Argon2 compatibile con pwdlib; nessun account viene creato in questa fase.
+Account disattivati anziché eliminati. Nessun cambio ordinario di ruolo per account già usati nello storico. Il ruolo pedagogist consente gestione degli account, non modifica dei dati operativi. Il file SQL iniziale include un pedagogista dimostrativo con password_hash Argon2 compatibile con pwdlib; è stato inserito nel passo 2 insieme agli altri account demo.
 
 Cambio/reset password e disattivazione incrementano token_version nella stessa transazione. Access e refresh token con versione precedente sono rifiutati; la riattivazione non ripristina la validità dei token. Login e refresh si coordinano con queste operazioni bloccando prima users e poi auth_sessions.
 
@@ -336,14 +336,24 @@ Il database garantisce tipi, obbligatorietà, unicità, riferimenti, intervalli 
 
 Il backend garantisce autorizzazioni, ruolo e stato degli utenti assegnati con l'eccezione storica approvata, transizioni degli appuntamenti, corrispondenza tra esito e sessione, rimozione della sola sessione vuota per tutti assenti, presenze complete, 1–20 partecipanti per appuntamento e sottoinsieme presente non vuoto per attività, selezione di voci attive, conflitti dei ragazzi mediante transazioni, rettifiche concluse con fine già trascorsa, condizioni dell'eliminazione degli appuntamenti, archiviazione/disattivazione e validazione dei PDF. Controlla anche i 100 ragazzi nel payload di upload, la versione attesa e l'aggiornamento di autori/date/versioni. Le modifiche concorrenti alle presenze e alle attività dello stesso incontro devono essere serializzate bloccando l'appuntamento.
 
-## File SQL iniziale e implementazione futura
+## File SQL iniziale e stato di implementazione
 
-Per scelta esplicita del proprietario non si usano migrazioni o Alembic. Si useranno PostgreSQL 16 già installato (16.15 verificato in WSL) e SQLAlchemy 2.0 sincrono. La baseline 16 è stata approvata il 27 novembre 2026; il modello resta invariato. Dopo la definizione completa dello stack e l'autorizzazione all'implementazione verrà scritto un file SQL iniziale per creare tabelle, vincoli, indici e inserire dati fittizi modificabili. Il modello mantiene le 12 tabelle e i vincoli già definiti. Nessun file SQL viene generato o eseguito adesso.
+Per scelta esplicita del proprietario non si usano migrazioni o Alembic. Si useranno PostgreSQL 16 già installato (16.15 verificato in WSL) e SQLAlchemy 2.0 sincrono. La baseline 16 è stata approvata il 27 novembre 2026; il modello resta invariato. Il passo 2 autorizzato ha prodotto ed eseguito sql/init.sql per creare tabelle, vincoli, indici e dati fittizi modificabili. Il modello mantiene le 12 tabelle e i vincoli già definiti; nessuna modifica ai contratti funzionali.
 
 Dipendenze dello schema SQL, non piano di realizzazione: users e cataloghi; auth_sessions dopo users; students e appointments; appointment_students e sessions; activities; activity_students; documents e document_students dopo le rispettive tabelle referenziate. L'estensione PostgreSQL btree_gist deve essere disponibile prima di creare il vincolo di esclusione. Schema e INSERT dimostrativi saranno in sezioni distinte dello stesso file SQL. Eventuali ID espliciti richiedono riallineamento delle sequenze; i dati demo non condizionano gli ID usati dall'applicazione.
 
 L'inizializzazione si eseguirà esplicitamente su un database vuoto del progetto. Non conterrà reset distruttivi automatici e non sarà lanciata all'avvio dell'API. Modificare il file SQL non aggiorna il database già inizializzato: eventuali adeguamenti manuali saranno espliciti. Modelli ORM, SQL e documentazione devono rimanere coerenti. Nessun create_all alternativo, nessun database dedicato ai test automatici.
 
-Il piano approvato il 25 novembre 2026 nella sezione 13 di 02-architettura-tecnica.md colloca il file SQL completo e i dati demo al passo 2, seguito dai modelli ORM al passo 3, prima delle API di dominio. Questo consente ai primi moduli di applicare già i controlli che interrogano appuntamenti e attività. Anche il metodo di lavoro è approvato; la conferma della pianificazione non autorizza ancora la scrittura o l'esecuzione del SQL.
+Il piano approvato il 25 novembre 2026 nella sezione 13 di 02-architettura-tecnica.md colloca il file SQL completo e i dati demo al passo 2, seguito dai modelli ORM al passo 3, prima delle API di dominio. Questo consente ai primi moduli di applicare già i controlli che interrogano appuntamenti e attività. Anche il metodo di lavoro è approvato. La successiva autorizzazione esplicita del passo 2 ha consentito scrittura ed esecuzione del SQL; il passo 3 attende conferma.
 
-La Fase 3 è documentata in 04-api.md con distinzione P0/P1. DATABASE_URL sarà letto tramite os.environ nella configurazione centralizzata; non si usa pydantic-settings. Il file SQL includerà l'inizializzazione dimostrativa senza cartella scripts. Queste scelte non cambiano le 12 tabelle. Il rinvio di un filtro non elimina la relazione o il vincolo sottostante. Ogni variazione approvata aggiorna questo documento e, se funzionale, anche 01-funzionalita.md.
+La Fase 3 è documentata in 04-api.md con distinzione P0/P1. DATABASE_URL sarà letto tramite os.environ nella configurazione centralizzata; non si usa pydantic-settings. Il file SQL include l'inizializzazione dimostrativa senza cartella scripts. Queste scelte non cambiano le 12 tabelle. Il rinvio di un filtro non elimina la relazione o il vincolo sottostante. Ogni variazione approvata aggiorna questo documento e, se funzionale, anche 01-funzionalita.md.
+
+## Dettagli implementati nel passo 2
+
+sql/init.sql usa nomi stabili pk_/fk_/ck_/uq_/ix_ e ex_appointments_educator_time. Le identity sono GENERATED ALWAYS; gli INSERT recuperano gli ID con RETURNING dentro un blocco DO separato e facoltativo. Il file comprende una sola transazione e rifiuta database di sistema o relazioni utente già presenti. Nessun reset o aggiornamento implicito.
+
+I demo comprendono tutti gli stati degli appuntamenti, una sessione vuota, attività condivise/individuali, risorse inattive e un ragazzo archiviato. Le date sono relative all'inizializzazione in Europe/Rome; nessun job le aggiorna. Documents, document_students e auth_sessions restano vuote. Hash Argon2 e credenziali pubbliche demo sono descritti nel README. I controlli applicativi non sono sostituiti da trigger: le invarianti dei demo sono state verificate tramite query, mentre servizi e concorrenza applicativa arriveranno nei rispettivi passi.
+
+Setup del passo 2: database be_arkemis di proprietà amministrativa di stefa; ruolo distinto be_arkemis_app con LOGIN, inizialmente creato senza password, non superuser, senza CREATEDB/CREATEROLE. Ha CONNECT, USAGE dello schema, SELECT/INSERT/UPDATE/DELETE sulle tabelle e USAGE/SELECT sulle sequenze, senza CREATE o proprietà degli oggetti. Il README descrive creazione e concessioni separatamente dal SQL dello schema e il comando interattivo per impostare localmente la password prima del passo 3. Nessuna credenziale PostgreSQL è salvata nel repository; nessun cambiamento a configurazione del server o ad altri database.
+
+Aggiornamento del 27 novembre 2026: il proprietario ha confermato di aver impostato la password locale di be_arkemis_app. Il valore non è stato condiviso con l'assistente; il login TCP non è stato verificato dall'assistente. Configurazione e verifica della connessione applicativa restano al passo 3.
