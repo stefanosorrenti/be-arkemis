@@ -109,7 +109,7 @@ GET /documents restituisce sempre Page[DocumentRead], nell'ordine created_at/id 
 
 ## Autenticazione — traguardo essenziale del passo 4
 
-Perimetro ridotto approvato il 30 novembre 2026. Questo traguardo precede il completamento del perimetro originario del passo 4. Le rotte sono ancora progettate.
+Perimetro ridotto approvato il 30 novembre 2026. Questo traguardo precede il completamento del perimetro originario del passo 4. Le rotte sono ancora progettate; schemi, dipendenze e servizi login/get_profile/logout sono implementati e verificati direttamente, senza integrazione HTTP.
 
 | Metodo e percorso | Accesso | Richiesta | Risposta |
 |---|---|---|---|
@@ -133,7 +133,7 @@ Sono già implementate create_access_token e decode_access_token in core/securit
 
 Ogni richiesta protetta verifica firma, finalità, scadenza, formato degli identificativi e della versione, utente attivo, token_version corrente, appartenenza e validità della sessione. Errori di autenticazione restituiscono un 401 generico con WWW-Authenticate: Bearer; ruolo insufficiente restituisce 403. Non è richiesta per ora la distinzione tramite codici applicativi tra token scaduto e revocato, poiché non esiste rinnovo automatico.
 
-Logout richiede un access token valido e una sessione attiva; revoca solo quella sessione con commit prima del 204. I suoi token diventano inutilizzabili. Una richiesta successiva con la sessione già revocata riceve 401: è superato per questo traguardo il precedente logout idempotente via cookie refresh. Logout non modifica users.version o token_version. Cambio/reset password e disattivazione, quando implementati, incrementano token_version; la riattivazione non ripristina vecchi token.
+Logout richiede un access token valido e una sessione attiva; revoca solo quella sessione con commit prima del 204. I suoi token diventano inutilizzabili. Una richiesta successiva con la sessione già revocata riceve 401: è superato per questo traguardo il precedente logout idempotente via cookie refresh. Logout non modifica users.version o token_version. Il servizio get_profile usa l'identità già autenticata e legge User senza FOR UPDATE o secondo controllo della sessione: una lettura già autorizzata può completarsi mentre viene eseguito un logout; le richieste successive sono rifiutate. Questa semplificazione non si applica ai controlli prima delle scritture. Cambio/reset password e disattivazione, quando implementati, incrementano token_version; la riattivazione non ripristina vecchi token.
 
 CORS conserva le origini esplicite. Il traguardo usa Authorization Bearer, non cookie di autenticazione: i controlli Origin/Referer legati al cookie sono rinviati insieme al refresh. La configurazione esistente, compresi JWT_REFRESH_SECRET, COOKIE_SECURE e allow_credentials, resta invariata e non attiva da sola cookie o refresh.
 
@@ -398,7 +398,7 @@ Nel futuro flusso con refresh, token/token_version/sessione di autenticazione no
 
 ## Stato della Fase 4
 
-Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e i blocchi essenziali 1 (schemi/gestore 422) e 2 (dipendenze identità/ruoli), ma nessuna rotta auth. Logica dei servizi e integrazione HTTP restano ai blocchi 3–4. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
+Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e i blocchi essenziali 1 (schemi/gestore 422) e 2 (dipendenze identità/ruoli), ma nessuna rotta auth. È implementato anche il blocco 3 (servizi login/profilo/logout). Integrazione HTTP, conversione di PermissionError in 401 e verifica Postman restano al blocco 4. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
 
 
 

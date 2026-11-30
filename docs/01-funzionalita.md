@@ -35,7 +35,7 @@ Il pedagogista amministra gli account e supervisiona i contenuti senza modificar
 
 Decisione del 30 novembre 2026: realizzare prima un traguardo essenziale con login email/password, access JWT valido al massimo 60 minuti, consultazione del proprio profilo e logout con revoca nel database. Dopo la scadenza occorre rifare il login; nessun rinnovo automatico. Questo traguardo ridotto non equivale al completamento di tutto il perimetro originario del passo 4.
 
-Restano necessari controllo dell'utente attivo, ruolo, token_version, appartenenza e validità della sessione tecnica auth_sessions, distinta dalle sessioni pedagogiche. Il logout usa il token Bearer e revoca solo la sessione corrente. Non si introducono cookie di autenticazione nel traguardo essenziale.
+Restano necessari controllo dell'utente attivo, ruolo, token_version, appartenenza e validità della sessione tecnica auth_sessions, distinta dalle sessioni pedagogiche. Il logout usa il token Bearer e revoca solo la sessione corrente. Una lettura del profilo già autorizzata può completarsi durante il logout; le richieste successive con quella sessione sono rifiutate. Non si introducono cookie di autenticazione nel traguardo essenziale.
 
 Sono rinviati refresh JWT rotante, cookie HttpOnly e relativi controlli Origin/Referer; il progetto futuro conserva la scadenza assoluta di 7 giorni senza prolungamento. È rinviato anche il cambio password personale, da riprendere prima dell'uso reale con gli operatori. Gli errori usano inizialmente il formato standard FastAPI; resta obbligatorio non esporre password, token o dati interni.
 
