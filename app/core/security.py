@@ -52,3 +52,24 @@ def create_access_token(
     )
 
     return token, expires_in
+
+
+def decode_access_token(token: str) -> dict:
+    payload = jwt.decode(
+        token,
+        config.JWT_ACCESS_SECRET,
+        algorithms=["HS256"],
+        issuer=config.JWT_ISSUER,
+        audience="access",
+        options={
+            "require": [
+                "sub", "sid", "token_version", "iss",
+                "aud", "type", "iat", "exp",
+            ],
+        },
+    )
+
+    if payload["type"] != "access":
+        raise jwt.InvalidTokenError("Invalid token type")
+
+    return payload
