@@ -1,6 +1,6 @@
 # Specifiche funzionali dello studio pedagogico
 
-Stato: requisiti validati, integrati con le decisioni della Fase 3, le priorità MVP e le correzioni approvate il 26 novembre 2026. Ultimo aggiornamento: 30 novembre 2026 (durate nel codice e cookie refresh riconfermati; funzionalità invariate).
+Stato: requisiti validati con successiva riduzione del passo 4 approvata il 30 novembre 2026: primo traguardo di autenticazione essenziale; refresh, cambio password personale e formato uniforme degli errori rinviati. I requisiti degli altri domini restano invariati.
 
 ## Scopo e riferimento operativo
 
@@ -33,11 +33,13 @@ Il pedagogista amministra gli account e supervisiona i contenuti senza modificar
 
 ### Autenticazione
 
-Access token JWT con durata di 60 minuti e refresh automatico approvati. Il backend espone login, refresh, logout e consultazione del proprio profilo. Il futuro client richiede un nuovo access token quando necessario senza chiedere ogni volta la password: il backend non esegue un rinnovo programmato in background.
+Decisione del 30 novembre 2026: realizzare prima un traguardo essenziale con login email/password, access JWT valido al massimo 60 minuti, consultazione del proprio profilo e logout con revoca nel database. Dopo la scadenza occorre rifare il login; nessun rinnovo automatico. Questo traguardo ridotto non equivale al completamento di tutto il perimetro originario del passo 4.
 
-Il refresh dura al massimo 7 giorni dal login, senza prolungamento automatico della scadenza assoluta. Con la semplificazione approvata il 30 novembre 2026, questa durata e i 60 minuti dell'access token sono costanti nel codice, senza override d'ambiente. Il refresh token viene ruotato a ogni utilizzo e trasportato in un cookie HttpOnly; il server conserva lo stato necessario a revocare la sessione di autenticazione. I dettagli sono in 04-api.md. Questa sessione tecnica è distinta dalle sessioni pedagogiche.
+Restano necessari controllo dell'utente attivo, ruolo, token_version, appartenenza e validità della sessione tecnica auth_sessions, distinta dalle sessioni pedagogiche. Il logout usa il token Bearer e revoca solo la sessione corrente. Non si introducono cookie di autenticazione nel traguardo essenziale.
 
-Cambio/reset password e disattivazione invalidano i token precedenti. La riattivazione di un account è esplicita e non rende validi i vecchi token. Il pedagogista gestisce gli account degli educatori; ogni utente può cambiare la propria password verificando quella corrente.
+Sono rinviati refresh JWT rotante, cookie HttpOnly e relativi controlli Origin/Referer; il progetto futuro conserva la scadenza assoluta di 7 giorni senza prolungamento. È rinviato anche il cambio password personale, da riprendere prima dell'uso reale con gli operatori. Gli errori usano inizialmente il formato standard FastAPI; resta obbligatorio non esporre password, token o dati interni.
+
+Cambio/reset password e disattivazione, quando implementati nei rispettivi passi, invalideranno i token precedenti tramite token_version. La riattivazione non ripristina vecchi token. La gestione degli account degli educatori resta al pedagogista nel passo 5. Il rinvio del cambio personale non autorizza a usare account demo in un'installazione reale.
 
 ## Ragazzi e assegnazioni
 
@@ -198,7 +200,7 @@ Le regole per un eventuale impiego reale, comprese durata di conservazione ed el
 
 P0 identifica l'MVP necessario ai flussi concordati; P1 identifica comodità implementabili successivamente. La classificazione completa delle rotte e dei filtri è in 04-api.md e sostituisce la precedente proposta di implementare subito tutti i filtri.
 
-P0 comprende autenticazione con refresh, gestione account, anagrafiche e archiviazione esplicita, agenda con conflitti, presenze e correzioni consentite, rettifica di data/orario/durata/educatore degli incontri conclusi, attività e storico per ragazzo, cataloghi, PDF, loro associazioni e classificazione/raggruppamento per materia. Controllo delle versioni, tracciabilità minima, limiti approvati, permessi e vincoli di integrità restano obbligatori.
+Il primo traguardo del passo 4 comprende autenticazione essenziale senza refresh. Il perimetro originario completo resta da riprendere per le parti rinviate. Gli altri requisiti P0 comprendono gestione account, anagrafiche e archiviazione esplicita, agenda con conflitti, presenze e correzioni consentite, rettifica di data/orario/durata/educatore degli incontri conclusi, attività e storico per ragazzo, cataloghi, PDF, loro associazioni e classificazione/raggruppamento per materia. Controllo delle versioni, tracciabilità minima, limiti approvati, permessi e vincoli di integrità restano obbligatori.
 
 P1 comprende principalmente endpoint di sola lettura duplicati da altre risposte e filtri aggiuntivi (materia e tipologia delle attività, operatore, autore del documento, ricerche accessorie). I filtri per materia e senza materia dei documenti sono invece P0, a supporto del raggruppamento approvato. Le funzionalità concordate non vengono eliminate: si rinviano solo modalità aggiuntive di consultazione. La scheda valutativa rimane un'estensione fuori MVP.
 
@@ -206,6 +208,6 @@ P1 comprende principalmente endpoint di sola lettura duplicati da altre risposte
 
 - Fase 2: modello ER, campi tecnici, vincoli, relazioni e politiche di cancellazione consolidati in [03-database.md](03-database.md).
 - Fase 3: endpoint, payload, risposte, errori, autorizzazioni e priorità consolidati in [04-api.md](04-api.md).
-- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti. Schema/demo e mapping SQLAlchemy sono presenti; API e regole applicative restano da implementare. Il passo 4 richiede nuova conferma.
+- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti. Schema/demo e mapping SQLAlchemy sono presenti; API e regole applicative restano da implementare. Il nuovo perimetro essenziale del passo 4 è approvato; ogni blocco di codice richiede proposta e approvazione preventiva.
 
-I documenti 01–04 sono aggiornati con le decisioni approvate il 26 novembre 2026. Sono stati realizzati ambiente/base FastAPI e SQL iniziale con dati fittizi; i requisiti funzionali restano invariati. Modelli e API funzionali richiedono le successive conferme. Ogni decisione successiva che modifica il comportamento funzionale dovrà aggiornare anche questo documento.
+I documenti 01–04 includono la riduzione dell'autenticazione approvata il 30 novembre 2026. Ambiente, SQL e modelli ORM sono implementati; i flussi HTTP restano da realizzare. Ogni ulteriore cambiamento funzionale deve aggiornare anche questo documento.

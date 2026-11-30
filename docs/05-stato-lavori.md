@@ -4,7 +4,7 @@ Aggiornato: **30 novembre 2026**. Questo file permette di riprendere in una nuov
 
 ## Punto esatto di ripresa
 
-**Fase 4 — implementazione incrementale, sezione 13 dell'architettura. Passi 1, 2 e 3 completati e verificati.** Ultimo passo concluso: **3, collegamento e modelli SQLAlchemy**. Semplificazioni approvate concluse: db/base.py, db/session.py e main.py il 28 novembre; core/config.py e relativi import/documentazione il 30 novembre. Nessuna revisione di configurazione in sospeso. **Passo 4 avviato limitatamente alle funzioni approvate in core/security.py, alla classe AppError in core/errors.py e agli schemi ErrorDetail/ErrorBody/ErrorRead in schemas/common.py, ora implementati e verificati. Punto di ripresa: presentare la proposta per i gestori HTTP degli errori, attendendo approvazione prima delle modifiche.** Spiegare un passo o aggiornare questo file non equivale ad autorizzarlo.
+**Fase 4 — implementazione incrementale, sezione 13 dell'architettura. Passi 1–3 completati; passo 4 in corso solo per le funzioni di base approvate.** Il 30 novembre il proprietario ha confermato il perimetro ridotto in quattro blocchi sotto descritti. **Punto di ripresa: proposta del blocco 1, schemi minimi ed errori essenziali, in attesa di approvazione del codice.** Aggiornare i documenti è autorizzato; la conferma del piano non autorizza modifiche automatiche ai file Python.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -51,7 +51,7 @@ Le specifiche 01–04 sono autorevoli. Quanto progettato non va dato per impleme
 
 **Implementato del passo 4:** hash_password e verify_password con pwdlib/Argon2 e create_access_token/decode_access_token con PyJWT/HS256, tutte in app/core/security.py; classe AppError in app/core/errors.py con code, message e details; schemi ErrorDetail, ErrorBody e ErrorRead in app/schemas/common.py. Nessun collegamento a rotte o servizi ancora presente.
 
-**Solo progettato:** validazione dei claim applicativi e controlli sul database, creazione/verifica refresh e flussi di autenticazione, dipendenze di identità/permessi, gestori HTTP degli errori, router/schemi di dominio/servizi, controlli applicativi di permessi/concorrenza/versioni, gestione PDF. La dipendenza get_db è presente ma non ancora usata da rotte di dominio. OpenAPI ha ancora paths vuoto. Il modello AuthSession non implementa il login.
+**Ancora da implementare nel traguardo essenziale:** schemi login/token/profilo, unico gestore 422 generico, identità/permessi e controlli sul database, logica e rotte login/profilo/logout. **Rinviati:** refresh/cookie e Origin/Referer correlati, cambio password personale, formato uniforme degli errori. AppError e schemi comuni già presenti restano inutilizzati. Gli altri domini, i loro controlli di concorrenza/versioni e i PDF restano ai passi successivi. La dipendenza get_db è presente ma non ancora usata da rotte di dominio. OpenAPI ha ancora paths vuoto. Il modello AuthSession non implementa il login.
 
 Engine lazy sincrono creato direttamente in db/session.py: READ COMMITTED, UTC, pool_pre_ping, timeout connessione 5 secondi. get_db usa with Session(engine, autoflush=False, expire_on_commit=False) e yield; nessuna factory. main.py configura modelli e app con istruzioni in sequenza, senza asynccontextmanager/lifespan. Non si conservano impostazioni/engine in app.state: main.py e db/session.py importano direttamente il modulo config. L'engine è definito in db/session.py e usato direttamente da get_db, senza import in main.py; il pool dura quanto il processo, senza dispose automatico alla chiusura della sola app. base.py conserva DeclarativeBase e convenzione dei nomi PK per allinearsi allo SQL. core/config.py usa variabili in maiuscolo, required() e semplici if; Settings/dataclass/load_settings rimossi. L'import del modulo richiede le cinque variabili obbligatorie sotto indicate e legge l'ambiente una volta per processo. Il servizio futuro possiederà session.begin(); chiudere la Session non effettua commit. Nessun create_all o onupdate automatico di versioni/autori. ActivityStudent.activity scrive session_id; participation è viewonly con join composto. Cascata solo sulle associazioni di attività/documenti; storico RESTRICT.
 
@@ -60,7 +60,7 @@ Engine lazy sincrono creato direttamente in db/session.py: READ COMMITTED, UTC, 
 - Ambiente: DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ALLOWED_ORIGINS e STORAGE_ROOT obbligatorie; COOKIE_SECURE facoltativa (true per default, false per HTTP locale).
 - Costanti nel codice: issuer be-arkemis, access 60 minuti, refresh 7 giorni assoluti, PDF 10000000 byte e log INFO. APP_ENV e override d'ambiente delle costanti non vengono più letti.
 - ALLOWED_ORIGINS si divide sulle virgole, eliminando gli spazi esterni. Nessun controllo dettagliato sul formato delle origini o incrociato ambiente/cookie: configurare origini esplicite, senza wildcard, HTTPS e Secure in produzione. Restano controlli su obbligatorietà, prefisso DB, segreti distinti di almeno 32 byte, booleano cookie e percorso assoluto.
-- **Refresh in cookie HttpOnly confermato**, CORS con allow_credentials=True. Scartata la proposta intermedia di refresh nel JSON/CORS wildcard. Login, emissione/rotazione cookie e controlli Origin/Referer delle richieste auth restano al passo 4.
+- Configurazione invariata: JWT_REFRESH_SECRET, COOKIE_SECURE e CORS allow_credentials=True restano nel codice. **Il refresh in cookie HttpOnly e i controlli Origin/Referer sono ora rinviati**; il traguardo essenziale non emette cookie. Nessun ritorno alla proposta di refresh JSON/CORS wildcard.
 - Nessun caricamento automatico .env. Riavviare il processo dopo cambiamenti alle variabili; usare i comandi aggiornati nel README. Nessun segreto scritto nel repository.
 
 ## Ambiente e dati locali
@@ -127,7 +127,7 @@ Aggiunta decode_access_token con il codice approvato: PyJWT controlla firma HS25
 
 Verifica manuale temporanea nella virtualenv: token emesso da create_access_token decodificato correttamente; rifiutati 16 casi negativi (token malformato, firma/algoritmo/issuer/audience/type errati, scadenza trascorsa, iat futuro e ciascuno degli otto claim mancante). Chiavi e token solo in memoria, nessun accesso al database, endpoint o file di test. Nessuna prova HTTP ripetuta: il modulo non è ancora collegato alle rotte.
 
-Limiti approvati: require verifica la presenza, non il formato dei claim applicativi. Validazione di ID/UUID/token_version, utente attivo, versione corrente, appartenenza e stato della sessione restano alla dipendenza di autenticazione. Non tradurre automaticamente ExpiredSignatureError in access_token_expired prima di aver distinto revoche e altri stati invalidi secondo il contratto API. Questa funzione da sola non autentica una richiesta.
+Limiti approvati: require verifica la presenza, non il formato dei claim applicativi. Validazione di ID/UUID/token_version, utente attivo, versione corrente, appartenenza e stato della sessione restano alla dipendenza di autenticazione. La precedente distinzione di codici scadenza/revoca per il rinnovo automatico è rinviata con il refresh: nel traguardo essenziale è sufficiente un 401 generico, senza rinnovo. Questa funzione da sola non autentica una richiesta.
 
 ## Errore applicativo e schemi — 30 novembre 2026
 
@@ -135,13 +135,23 @@ Creato app/core/errors.py con la sola classe AppError approvata: code, message, 
 
 Creati successivamente app/schemas/common.py con ErrorDetail, ErrorBody e ErrorRead approvati e app/schemas/__init__.py vuoto. Verifica manuale temporanea nella virtualenv: JSON concordato con e senza dettagli, liste predefinite indipendenti, dettaglio privo di reason rifiutato. Nessun collegamento alle rotte, accesso al database, nuova dipendenza o file di test. La traduzione degli errori in risposte HTTP resta da implementare; nessuna prova HTTP ripetuta.
 
-Sequenza proposta per completare il passo 4: errore comune (concluso), schemi errori (conclusi), gestori HTTP, dipendenza di autenticazione/ruoli, JWT refresh, schemi auth/profilo, servizio login/profilo, servizio refresh/logout, servizio cambio password, rotte/cookie/Origin e collegamento all'app; infine verifica Postman. Restano circa 8 proposte, da approvare singolarmente; i blocchi lunghi potranno essere divisi. La sequenza non autorizza l'implementazione dei blocchi successivi.
+## Perimetro essenziale approvato — 30 novembre 2026
+
+La precedente sequenza di dieci proposte è sostituita da quattro blocchi:
+1. Schemi minimi LoginRequest/TokenRead/UserRead ed errori essenziali: HTTPException standard, un solo gestore 422 generico senza input sensibili. Proposta in attesa di approvazione; nessun codice applicato.
+2. Identità autenticata e permessi, con controlli JWT/claim/utente/sessione/token_version/ruolo e Session breve separata.
+3. Logica di login, profilo e logout Bearer con revoca. Sessioni tecniche di 60 minuti, senza rinnovo, commit prima della risposta.
+4. Rotte, collegamento all'app e verifica manuale Postman.
+
+Rinviati refresh rotante/cookie/Origin, cambio password personale (da riprendere prima dell'uso reale) e gestione uniforme ErrorRead. Non cancellare AppError o gli schemi già approvati: restano inutilizzati. Conservare tabella auth_sessions, modelli, config e funzioni JWT esistenti. Errori standard HTTPException; nessuna mappa generale codice/status. Il nuovo traguardo non chiude le parti rinviate del perimetro originario.
+
+Aggiornati README e specifiche 01–04 per registrare la decisione. In questo intervento soltanto Markdown: nessuna modifica a Python, dipendenze o database e nessuna verifica runtime ripetuta.
 
 ## Problemi e prossimo passo
 
-Nessun blocco aperto della semplificazione approvata; nessun cambiamento allo schema o al trasporto dei token. Costanti e modalità di configurazione aggiornate nei documenti 01–04 e nel README. La nuova organizzazione tecnica e il ciclo di vita del pool sono documentati in 02-architettura-tecnica.md. Configurare le variabili nella shell di avvio seguendo il README; non copiare segreti in chat o nei file versionati.
+**Prossimo: mostrare e approvare il codice del blocco 1 essenziale**, senza riprendere il precedente handler generale non approvato. Restano quattro blocchi da implementare. Procedere file per file con codice semplice; non creare rotte prima della loro proposta. Configurare l'ambiente con i comandi del README, senza copiare segreti in chat o file versionati.
 
-**Prossimo: proposta per i gestori HTTP degli errori in app/api/error_handlers.py, da mostrare prima di qualsiasi modifica.** Sono state approvate e implementate soltanto le due funzioni password, create_access_token, decode_access_token, AppError e gli schemi ErrorDetail/ErrorBody/ErrorRead; nessuna autorizzazione generale ai restanti file del passo 4. Il proprietario richiede il minimo indispensabile e codice il più semplice possibile, procedendo per piccole proposte approvate. Non ripetere gli interventi già conclusi. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
+Conservare separazione fra Session breve di autenticazione e Session pulita del caso d'uso, transazioni esplicite, revoca effettiva al logout e controlli E/P. Non iniziare account/ragazzi del passo 5 né le funzioni auth rinviate automaticamente.
 
 ## Versionamento riservato al proprietario
 

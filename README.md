@@ -62,7 +62,7 @@ Le impostazioni sono lette quando Python importa il modulo; dopo una modifica al
 
 Inserire origini esatte, senza slash finale, percorsi o wildcard: con cookie/credenziali non usare *. Il file si limita a leggere e dividere la lista, senza validare il formato delle singole origini. In produzione usare origini HTTPS e COOKIE_SECURE=true; false è destinato al solo sviluppo HTTP locale. Queste sono istruzioni di configurazione, non condizioni controllate tramite APP_ENV. Restano i controlli essenziali sui valori obbligatori, segreti, prefisso DB, booleano del cookie e percorso assoluto. Non sono verificati disponibilità del database o permessi di storage. Non stampare le variabili contenenti segreti o l'intero contenuto del modulo config.
 
-CORS usa credenziali e origini esplicite, ammette gli header di versione previsti ed espone quelli di risposta. Non sostituisce autenticazione, autorizzazione o verifica Origin delle future rotte auth, previste nel passo 4. Riferimento: [documentazione FastAPI CORS](https://fastapi.tiangolo.com/tutorial/cors/).
+CORS usa credenziali e origini esplicite, ammette gli header di versione previsti ed espone quelli di risposta. Non sostituisce autenticazione o autorizzazione. Nel traguardo auth essenziale si userà Bearer senza cookie; i controlli Origin/Referer sono rinviati insieme al refresh in cookie. JWT_REFRESH_SECRET e COOKIE_SECURE restano nella configurazione esistente: gli export sopra non cambiano. Riferimento: [documentazione FastAPI CORS](https://fastapi.tiangolo.com/tutorial/cors/).
 
 ## Avvio e verifica manuale
 
@@ -230,9 +230,13 @@ Per ActivityStudent, assegnare `activity` e `student_id`: la relazione con Activ
 
 ## Passi successivi
 
-I passi 1–3 sono completati; la semplificazione approvata di base.py, session.py e main.py è stata verificata il 28 novembre 2026. La semplificazione di core/config.py è stata approvata e verificata il 30 novembre: cookie refresh confermato nelle specifiche, origini CORS esplicite nell'ambiente. L'emissione del cookie e i controlli Origin/Referer delle rotte auth non sono ancora implementati. Del passo 4 sono state approvate e implementate hash_password e verify_password con pwdlib/Argon2 e create_access_token con PyJWT/HS256 in app/core/security.py. Quest'ultima restituisce token e durata, limitata a 60 minuti e alla scadenza della sessione tecnica. Il modulo importa config e richiede quindi le variabili d'ambiente obbligatorie. È implementata anche decode_access_token: verifica firma HS256, issuer, audience, date, presenza dei claim e type=access, restituendo il payload o propagando le eccezioni PyJWT. È presente anche AppError in app/core/errors.py, con code, message e details; sono implementati gli schemi ErrorDetail, ErrorBody ed ErrorRead in app/schemas/common.py. Il prossimo blocco da proporre riguarda i gestori HTTP degli errori; gli schemi non sono ancora collegati alle risposte dell'app. Validazione dei claim applicativi, controlli sul database, refresh e flussi di autenticazione restano da proporre e approvare. Non sono presenti router, schemi di dominio o servizi applicativi anticipati.
+Il 30 novembre 2026 è stato approvato un traguardo ridotto per il passo 4: login, access JWT valido al massimo 60 minuti, profilo e logout Bearer con revoca nel database. Dopo 60 minuti occorre rifare il login. Restano necessari controllo di utente attivo, versione token, sessione e ruolo. Non sono ancora presenti rotte auth.
 
-Il proprietario ha creato la repository del progetto; .gitignore è predisposto. Nessun Docker, migrazione, scripts, suite di test, frontend o libreria aggiuntiva di configurazione.
+Il lavoro procede in quattro blocchi, con proposta del codice e approvazione prima delle modifiche: (1) schemi minimi ed errori essenziali; (2) identità e permessi; (3) logica login/profilo/logout; (4) rotte, collegamento e verifica Postman.
+
+Refresh rotante, cookie e relativi controlli Origin/Referer, cambio password personale e formato uniforme degli errori sono rinviati. Il cambio password va ripreso prima dell'uso reale con gli operatori. Questo primo traguardo non completa il perimetro originario del passo 4.
+
+Sono già presenti hash_password, verify_password, create_access_token e decode_access_token in app/core/security.py. AppError e gli schemi ErrorDetail/ErrorBody/ErrorRead restano nel repository ma inutilizzati. Si propongono errori standard FastAPI e una sola risposta 422 generica per non esporre input sensibili. Nessuna nuova libreria, modifica di schema o semplificazione di configurazione è stata applicata con questa decisione. Stato e autorizzazioni in docs/05-stato-lavori.md.
 
 ## Versionamento
 

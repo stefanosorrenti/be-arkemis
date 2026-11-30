@@ -1,12 +1,12 @@
 # API REST: contratti e priorità
 
-Stato: contratti consolidati con JWT da 60 minuti, refresh automatico, correzioni storiche, versioni, tracciabilità minima e limiti approvati. Ultimo aggiornamento: 30 novembre 2026 (durate nel codice e trasporto refresh in cookie riconfermati; rotte non implementate).
+Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; nessuna rotta auth ancora implementata.
 
 Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI), 2 (SQL iniziale e dati fittizi) e 3 (collegamento e modelli SQLAlchemy). Le rotte di questo contratto restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Priorità e perimetro
 
-- **P0 — MVP:** necessario per completare i flussi concordati. Implementare prima queste rotte e questi filtri.
+- **P0 — MVP:** necessario per completare i flussi concordati. Per il passo 4 si applica il traguardo essenziale descritto sotto; le funzioni auth rinviate non sono cancellate né automaticamente riclassificate P1.
 - **P1 — successivo:** modalità aggiuntive di lettura e filtri di comodità. Non necessari al funzionamento dell'MVP.
 - P1 non significa che una funzione approvata viene cancellata: il dato è già accessibile in P0 tramite una lista o una risorsa collegata.
 - Permessi, validazione, transazioni, protezione dalle sovrapposizioni, limiti PDF e revoca dell'autenticazione non sono opzionali.
@@ -16,7 +16,7 @@ Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Qu
 
 ## Convenzioni del contratto
 
-Prefisso di tutte le rotte: `/api/v1` (omesso nelle tabelle). E = educator, P = pedagogist, E/P = entrambi. Tutte le rotte richiedono access token Bearer salvo login, refresh e logout, che hanno il comportamento specificato sotto. Gli account devono essere attivi.
+Prefisso di tutte le rotte: `/api/v1` (omesso nelle tabelle). E = educator, P = pedagogist, E/P = entrambi. Nel traguardo essenziale tutte le rotte richiedono access token Bearer salvo login; anche logout usa Bearer. Refresh non è esposto. Gli account devono essere attivi.
 
 I path parameter `*_id` sono interi positivi. La UUID di auth_sessions è un identificatore interno ai token e non un path pubblico. Date/ore ISO 8601 con offset obbligatorio; risposte UTC con suffisso Z. I numeri identificativi e le durate nel JSON devono essere interi, non stringhe o booleani.
 
@@ -107,47 +107,44 @@ Documenti: subject_id è un ID positivo di materia; without_subject è booleano 
 
 GET /documents restituisce sempre Page[DocumentRead], nell'ordine created_at/id decrescente, non un albero di cartelle. Ogni elemento include la materia: il futuro client raggruppa per ID (non per nome), con un gruppo NULL «Senza materia». Una singola pagina non è l'intera raccolta: il client deve caricare le pagine necessarie o paginare la sezione filtrata, senza considerare assenti materie/documenti solo perché non sono nella prima pagina. Per il riepilogo completo delle sezioni può leggere tutte le pagine dei documenti del ragazzo; non si introduce un endpoint di cartelle o un conteggio per gruppo nell'MVP.
 
-## Autenticazione — P0
+## Autenticazione — traguardo essenziale del passo 4
+
+Perimetro ridotto approvato il 30 novembre 2026. Questo traguardo precede il completamento del perimetro originario del passo 4. Le rotte sono ancora progettate.
 
 | Metodo e percorso | Accesso | Richiesta | Risposta |
 |---|---|---|---|
-| POST /auth/login | Credenziali | LoginRequest | 200 TokenRead + cookie refresh |
-| POST /auth/refresh | Cookie refresh | Nessun body | 200 TokenRead + cookie ruotato |
-| POST /auth/logout | Cookie refresh | Nessun body | 204 + cancellazione cookie |
-| GET /auth/me | E/P | — | 200 UserRead |
-| PUT /auth/password | E/P | PasswordChange | 204; revoca token e cancella cookie |
+| POST /auth/login | Credenziali | LoginRequest | 200 TokenRead, senza cookie |
+| GET /auth/me | E/P, Bearer | Nessun body | 200 UserRead |
+| POST /auth/logout | E/P, Bearer | Nessun body | 204; revoca della sessione corrente |
 
-LoginRequest: email (email valida), password (stringa). Gli errori di credenziali sono generici per non distinguere account inesistenti, disattivati e password errate. PasswordChange: current_password, new_password.
+LoginRequest: email valida, normalizzata in minuscolo e senza spazi esterni; password di 12–128 caratteri senza trim. Campi aggiuntivi rifiutati. Gli errori di credenziali sono generici per non distinguere account inesistenti, disattivati e password errate.
 
-TokenRead contiene access_token (stringa), token_type (letterale bearer), expires_in (secondi). Nessun refresh token nel body JSON.
+TokenRead: access_token (stringa), token_type (letterale bearer), expires_in (secondi). Login con Cache-Control: no-store. Nessun token in URL o log; nessun refresh o cookie emesso.
 
 ```json
 {"access_token": "<access-jwt>", "token_type": "bearer", "expires_in": 3600}
 ```
 
-### Rinnovo, durata e revoca
+### Durata, verifica e revoca
 
-Access JWT: durata 60 minuti approvata. Refresh: 7 giorni assoluti dal login. Entrambe le durate sono costanti nel codice, senza override d'ambiente, come approvato il 30 novembre 2026. Ogni rinnovo rilascia un nuovo access token e ruota il refresh, senza spostare la scadenza assoluta. Vicino alla scadenza della sessione tecnica, expires_in è il minore tra 3600 e i secondi residui; non si supera la durata massima della sessione.
+Access JWT valido al massimo 60 minuti, con scadenza limitata da expires_at della sessione tecnica. Il login crea una sessione auth_sessions con durata di 60 minuti nel traguardo essenziale; non viene rinnovata. Scaduto il token, il client richiede un nuovo login. Nessun refresh o retry automatico.
 
-Access e refresh sono JWT con finalità/audience separate, firma verificata con algoritmo configurato esplicitamente, issuer, scadenza e claim richiesti. Un refresh non può autenticare una rotta dati; un access token non può essere usato come refresh. Non si accettano algoritmi scelti dal token. Per l'access token è stata approvata e implementata il 30 novembre 2026 la creazione con HS256 e JWT_ACCESS_SECRET: claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp (secondi Unix interi). È implementata anche decode_access_token: verifica firma HS256, issuer, audience access, date, presenza degli otto claim e type=access. Restituisce il payload e propaga le eccezioni PyJWT. La presenza dei claim non ne valida tutti i formati applicativi: questi controlli e quelli sullo stato dell'account e della sessione nel database restano da implementare nella dipendenza di autenticazione. Le due funzioni non costituiscono ancora un flusso di autenticazione completo.
+Sono già implementate create_access_token e decode_access_token in core/security.py con PyJWT, HS256 e JWT_ACCESS_SECRET. Claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp. Algoritmo atteso fissato nel codice, mai scelto dal token. La presenza dei claim non ne valida tutti i formati applicativi: questi controlli e quelli sul database restano alla futura dipendenza.
 
-Il refresh JWT contiene sub, sid, token_version, generation, iat, exp e audience/tipo refresh. Il backend verifica anche account e auth_sessions come descritto in 03-database.md. La rotazione incrementa generation in transazione. Il riutilizzo di un refresh precedente correttamente firmato revoca la sessione tecnica corrente, restituisce 401 e richiede un nuovo login. Non sono ammessi più refresh paralleli della stessa sessione: il client deve coordinarli anche fra schede.
+Ogni richiesta protetta verifica firma, finalità, scadenza, formato degli identificativi e della versione, utente attivo, token_version corrente, appartenenza e validità della sessione. Errori di autenticazione restituiscono un 401 generico con WWW-Authenticate: Bearer; ruolo insufficiente restituisce 403. Non è richiesta per ora la distinzione tramite codici applicativi tra token scaduto e revocato, poiché non esiste rinnovo automatico.
 
-Ogni accesso alle API verifica utente attivo, token_version, appartenenza e validità della sessione tecnica oltre al JWT. Logout revoca la sessione corrente e invalida anche gli access token di quella sessione. Cambio/reset password e disattivazione incrementano users.token_version e invalidano tutti i precedenti access e refresh token dell'utente. La riattivazione non ripristina i token precedenti.
+Logout richiede un access token valido e una sessione attiva; revoca solo quella sessione con commit prima del 204. I suoi token diventano inutilizzabili. Una richiesta successiva con la sessione già revocata riceve 401: è superato per questo traguardo il precedente logout idempotente via cookie refresh. Logout non modifica users.version o token_version. Cambio/reset password e disattivazione, quando implementati, incrementano token_version; la riattivazione non ripristina vecchi token.
 
-Logout è ripetibile: 204 anche se cookie assente, scaduto o già revocato, con cancellazione del cookie. Una sessione ancora esistente può essere revocata tramite un refresh correttamente firmato appartenente a quella sessione anche se già ruotato. Non si usa alcun claim non verificato per revocare sessioni.
+CORS conserva le origini esplicite. Il traguardo usa Authorization Bearer, non cookie di autenticazione: i controlli Origin/Referer legati al cookie sono rinviati insieme al refresh. La configurazione esistente, compresi JWT_REFRESH_SECRET, COOKIE_SECURE e allow_credentials, resta invariata e non attiva da sola cookie o refresh.
 
-### Cookie e futuro client
+### Funzioni rinviate del perimetro originario
 
-Decisione riconfermata il 30 novembre 2026: il refresh resta nel cookie HttpOnly, non nel body JSON. ALLOWED_ORIGINS proviene dall'ambiente come lista esplicita separata da virgole; CORS mantiene le credenziali abilitate. La semplificazione dei controlli nel file config.py non elimina i controlli Origin/Referer delle richieste descritti sotto, che restano da implementare al passo 4.
+- POST /auth/refresh: refresh JWT con segreto/audience/finalità separati, scadenza assoluta a 7 giorni, rotazione atomica e revoca per riutilizzo. Blocchi users prima di auth_sessions; revoca salvata anche prima della risposta 401.
+- Cookie host-only refresh_token, HttpOnly, Secure in HTTPS, SameSite=Lax, Path=/api/v1/auth; durata allineata alla scadenza assoluta. Controllo esatto Origin/Referer su login/refresh/logout da ripristinare insieme al flusso cookie; serializzazione dei refresh nel futuro client. Il passaggio dal logout Bearer al logout cookie richiederà una proposta esplicita.
+- PUT /auth/password: current_password e new_password; revoca globale tramite token_version e aggiornamento users.version. Da riprendere prima dell'uso reale con gli operatori.
+- Formato uniforme ErrorRead, codici applicativi auth e relativa gestione centralizzata. Restano progettati, non richiesti dal traguardo essenziale.
 
-Cookie host-only `refresh_token`, HttpOnly, Secure in produzione HTTPS, SameSite=Lax, Path=/api/v1/auth. Scadenza del cookie allineata alla scadenza assoluta della sessione, anche dopo rotazione. Cancellazione con gli stessi attributi di path/domain. Nessun token in URL o log; risposte login/refresh con Cache-Control: no-store.
-
-Obiettivo di deployment iniziale: frontend e API same-site. Il frontend usa credentials: include per login/refresh/logout e conserva l'access token in memoria; al ricaricamento può recuperarlo tramite refresh. Login/refresh/logout richiedono controllo esatto di Origin su allowlist (Referer come fallback); origine mancante/non attendibile o null viene rifiutata con 403. Per test via CLI si invia un'Origin consentita. CORS ammette soltanto origini configurate esplicitamente con credenziali, senza wildcard. SameSite da solo non sostituisce la protezione CSRF.
-
-Il client può rinnovare poco prima della scadenza oppure dopo un 401 con codice access_token_expired: un solo refresh condiviso e un solo retry della richiesta originale. Non ripete richieste dopo errori di rete con esito incerto e non tenta refresh dopo 403, revoca, credenziali errate o un refresh fallito. Nessun timer backend: il backend offre le rotte, l'automatismo appartiene al futuro client. Non si implementa ora React.
-
-Riferimenti: [RFC 9700, rotazione e revoca](https://www.rfc-editor.org/rfc/rfc9700.html), [OWASP, CSRF e verifica dell'origine](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+Nessuna di queste funzioni è autorizzata all'implementazione automatica dal solo piano ridotto.
 
 ## Account e selezione educatori
 
@@ -371,7 +368,9 @@ Non introdurre nel frattempo POST/PATCH/DELETE generici sulle sessioni pedagogic
 
 ## Errori comuni e validazione
 
-ErrorRead: error con code (stringa stabile inglese), message (testo leggibile italiano), details (lista, eventualmente vuota, di field/reason). Non riportare password, token, percorsi interni o query SQL. Gli errori Pydantic vengono adattati a questo formato senza includere il valore di input riservato.
+**Traguardo essenziale approvato:** errori HTTP tramite HTTPException, con risposta standard `{"detail": "messaggio"}`. Per gli errori di input si propone un unico gestore RequestValidationError con 422 e messaggio generico, senza body, valori ricevuti o contesto di validazione. Nessuna mappa generale codice/status. AppError e gli schemi già presenti restano inutilizzati; non vengono eliminati. I codici dei domini successivi sotto elencati restano riferimenti di progettazione, non un obbligo di implementarli ora.
+
+**Formato uniforme rinviato:** ErrorRead: error con code (stringa stabile inglese), message (testo leggibile italiano), details (lista, eventualmente vuota, di field/reason). Non riportare password, token, percorsi interni o query SQL. Nella futura gestione uniforme gli errori Pydantic saranno adattati a questo formato senza includere il valore di input riservato.
 
 ```json
 {"error":{"code":"appointment_overlap","message":"L'educatore ha già un appuntamento in questo intervallo.","details":[{"field":"educator_id","reason":"time_conflict"}]}}
@@ -391,14 +390,16 @@ ErrorRead: error con code (stringa stabile inglese), message (testo leggibile it
 | 422 | Tipi, campi, formati, query, header di versione o limiti del payload non validi |
 | 503 | Storage temporaneamente indisponibile |
 
-Codici applicativi minimi: invalid_credentials, access_token_expired, invalid_access_token, invalid_refresh_token, refresh_reuse_detected, forbidden, untrusted_origin, not_found, validation_error, stale_version, duplicate_email, duplicate_catalog_name, appointment_overlap, invalid_appointment_state, appointment_not_finished, pending_appointments, inactive_resource, invalid_educator, catalog_already_used, invalid_activity_participant, attendance_has_activities, file_too_large, unsupported_file_type, storage_unavailable.
+Codici applicativi del contratto completo (auth e formato uniforme rinviati): invalid_credentials, access_token_expired, invalid_access_token, invalid_refresh_token, refresh_reuse_detected, forbidden, untrusted_origin, not_found, validation_error, stale_version, duplicate_email, duplicate_catalog_name, appointment_overlap, invalid_appointment_state, appointment_not_finished, pending_appointments, inactive_resource, invalid_educator, catalog_already_used, invalid_activity_participant, attendance_has_activities, file_too_large, unsupported_file_type, storage_unavailable.
 
 stale_version identifica un conflitto di modifica, distinto dalla revoca token: non provoca refresh dell'autenticazione. Esempio di messaggio: «I dati sono stati modificati da un altro operatore. Ricarica e verifica le modifiche prima di salvare.» Nessun retry automatico con una nuova versione.
 
-Token/token_version/sessione di autenticazione non validi non devono diventare access_token_expired: il client non deve tentare rinnovi automatici su revoche. 403 non provoca refresh. Le risposte 401 delle rotte Bearer includono WWW-Authenticate: Bearer. La versione di una risorsa modificabile usa invece il distinto errore 409 stale_version.
+Nel futuro flusso con refresh, token/token_version/sessione di autenticazione non validi non dovranno diventare access_token_expired: il client non deve tentare rinnovi automatici su revoche. 403 non provoca refresh. Le risposte 401 delle rotte Bearer includono WWW-Authenticate: Bearer. La versione di una risorsa modificabile usa invece il distinto errore 409 stale_version.
 
 ## Stato della Fase 4
 
-Stack e struttura sono stati chiariti. L'ordine di implementazione aggiornato e il metodo per ciascun passo, descritti nella sezione 13 di 02-architettura-tecnica.md, sono stati approvati dal proprietario il 25 novembre 2026. Il 27 novembre 2026 sono stati autorizzati e completati i passi 1 e 2: app minima, configurazione, ambiente e SQL iniziale con dati fittizi, con Python 3.12/PostgreSQL 16 esistenti. Restano valide le priorità P0/P1 di questo documento; non si implementano rotte aggiuntive per la sola verifica tecnica.
+Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT e classi per errori, ma nessuna rotta auth. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
 
-Il setup userà venv/pip, PostgreSQL già installato e un file SQL iniziale con schema e dati fittizi; niente migrazioni, Docker o suite automatica. Le API saranno verificate manualmente con Postman. Schemas e services sono confermati; scripts è escluso e la configurazione usa os.environ senza pydantic-settings. Dopo ambiente, SQL e modelli, il piano prevede autenticazione, account/ragazzi, cataloghi, agenda, esito/attività, PDF e verifica manuale integrata. I contratti qui aggiornati incorporano le decisioni funzionali approvate il 26 novembre 2026; nomi degli header, campi e rotta correction ne sono la specificazione tecnica. Sono presenti la base FastAPI del passo 1 e il SQL/database demo del passo 2; Swagger/OpenAPI non espongono ancora operazioni di dominio. Nessun modello ORM è stato creato e nessun contratto HTTP è stato anticipato. Contratti e priorità API restano invariati; gli esiti delle verifiche sono registrati in 05-stato-lavori.md.
+
+
+Setup con venv/pip, PostgreSQL esistente e SQL iniziale; nessuna migrazione, Docker o suite automatica. Schemas e services restano confermati, scripts escluso, configurazione os.environ. I domini successivi e le priorità P0/P1 restano invariati. Non si aggiungono endpoint per la sola verifica tecnica.
