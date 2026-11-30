@@ -368,7 +368,7 @@ Non introdurre nel frattempo POST/PATCH/DELETE generici sulle sessioni pedagogic
 
 ## Errori comuni e validazione
 
-**Traguardo essenziale approvato:** errori HTTP tramite HTTPException, con risposta standard `{"detail": "messaggio"}`. Per gli errori di input si propone un unico gestore RequestValidationError con 422 e messaggio generico, senza body, valori ricevuti o contesto di validazione. Nessuna mappa generale codice/status. AppError e gli schemi già presenti restano inutilizzati; non vengono eliminati. I codici dei domini successivi sotto elencati restano riferimenti di progettazione, non un obbligo di implementarli ora.
+**Traguardo essenziale approvato:** errori HTTP tramite HTTPException, con risposta standard `{"detail": "messaggio"}`. È implementato e registrato in main.py un unico gestore RequestValidationError che restituisce 422 e {"detail": "I dati inviati non sono validi."}, senza body, valori ricevuti o contesto di validazione. Verificato direttamente; la prova tramite una reale rotta auth resta al blocco 4. Nessuna mappa generale codice/status. AppError e gli schemi già presenti restano inutilizzati; non vengono eliminati. I codici dei domini successivi sotto elencati restano riferimenti di progettazione, non un obbligo di implementarli ora.
 
 **Formato uniforme rinviato:** ErrorRead: error con code (stringa stabile inglese), message (testo leggibile italiano), details (lista, eventualmente vuota, di field/reason). Non riportare password, token, percorsi interni o query SQL. Nella futura gestione uniforme gli errori Pydantic saranno adattati a questo formato senza includere il valore di input riservato.
 
@@ -398,7 +398,7 @@ Nel futuro flusso con refresh, token/token_version/sessione di autenticazione no
 
 ## Stato della Fase 4
 
-Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT e classi per errori, ma nessuna rotta auth. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
+Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e il blocco 1 essenziale (schemi login/token/profilo e gestore 422 generico registrato), ma nessuna rotta auth. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
 
 
 

@@ -232,11 +232,11 @@ Per ActivityStudent, assegnare `activity` e `student_id`: la relazione con Activ
 
 Il 30 novembre 2026 è stato approvato un traguardo ridotto per il passo 4: login, access JWT valido al massimo 60 minuti, profilo e logout Bearer con revoca nel database. Dopo 60 minuti occorre rifare il login. Restano necessari controllo di utente attivo, versione token, sessione e ruolo. Non sono ancora presenti rotte auth.
 
-Il lavoro procede in quattro blocchi, con proposta del codice e approvazione prima delle modifiche: (1) schemi minimi ed errori essenziali; (2) identità e permessi; (3) logica login/profilo/logout; (4) rotte, collegamento e verifica Postman.
+Il blocco 1 è completato: LoginRequest e TokenRead in app/schemas/auth.py, UserRead in app/schemas/user.py e gestore 422 generico in app/api/error_handlers.py registrato in main.py. Restano tre blocchi, con proposta e approvazione prima delle modifiche: (2) identità e permessi; (3) logica login/profilo/logout; (4) rotte, collegamento e verifica Postman.
 
 Refresh rotante, cookie e relativi controlli Origin/Referer, cambio password personale e formato uniforme degli errori sono rinviati. Il cambio password va ripreso prima dell'uso reale con gli operatori. Questo primo traguardo non completa il perimetro originario del passo 4.
 
-Sono già presenti hash_password, verify_password, create_access_token e decode_access_token in app/core/security.py. AppError e gli schemi ErrorDetail/ErrorBody/ErrorRead restano nel repository ma inutilizzati. Si propongono errori standard FastAPI e una sola risposta 422 generica per non esporre input sensibili. Nessuna nuova libreria, modifica di schema o semplificazione di configurazione è stata applicata con questa decisione. Stato e autorizzazioni in docs/05-stato-lavori.md.
+Sono già presenti hash_password, verify_password, create_access_token e decode_access_token in app/core/security.py. AppError e gli schemi ErrorDetail/ErrorBody/ErrorRead restano nel repository ma inutilizzati. Il gestore di validazione restituisce soltanto 422 con {"detail": "I dati inviati non sono validi."}, senza input sensibili. Gli altri errori useranno HTTPException standard. Schemi e gestore sono stati verificati direttamente; la verifica 422 su una rotta auth sarà possibile dopo il collegamento delle rotte. Nessuna nuova libreria, modifica di schema o semplificazione di configurazione è stata applicata con questa decisione. Stato e autorizzazioni in docs/05-stato-lavori.md.
 
 ## Versionamento
 

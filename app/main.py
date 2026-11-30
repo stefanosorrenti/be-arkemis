@@ -1,10 +1,12 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import configure_mappers
 
 import app.models
+from app.api.error_handlers import validation_error_handler
 from app.core import config
 
 
@@ -19,6 +21,11 @@ configure_mappers()
 
 # Create the application.
 app = FastAPI(title="Arkemis API", version="0.1.0")
+
+app.add_exception_handler(
+    RequestValidationError,
+    validation_error_handler,
+)
 
 # Configure browser access.
 app.add_middleware(
