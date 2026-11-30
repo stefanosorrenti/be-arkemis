@@ -1,6 +1,6 @@
 # Specifiche funzionali dello studio pedagogico
 
-Stato: requisiti validati, integrati con le decisioni della Fase 3, le priorità MVP e le correzioni approvate il 26 novembre 2026. Ultimo aggiornamento: 27 novembre 2026 (stato di implementazione; requisiti del 26 novembre invariati).
+Stato: requisiti validati, integrati con le decisioni della Fase 3, le priorità MVP e le correzioni approvate il 26 novembre 2026. Ultimo aggiornamento: 30 novembre 2026 (durate nel codice e cookie refresh riconfermati; funzionalità invariate).
 
 ## Scopo e riferimento operativo
 
@@ -35,7 +35,7 @@ Il pedagogista amministra gli account e supervisiona i contenuti senza modificar
 
 Access token JWT con durata di 60 minuti e refresh automatico approvati. Il backend espone login, refresh, logout e consultazione del proprio profilo. Il futuro client richiede un nuovo access token quando necessario senza chiedere ogni volta la password: il backend non esegue un rinnovo programmato in background.
 
-Come valore tecnico iniziale configurabile, il refresh dura al massimo 7 giorni dal login, senza prolungamento automatico della scadenza assoluta. Il refresh token viene ruotato a ogni utilizzo e trasportato in un cookie HttpOnly; il server conserva lo stato necessario a revocare la sessione di autenticazione. I dettagli sono in 04-api.md. Questa sessione tecnica è distinta dalle sessioni pedagogiche.
+Il refresh dura al massimo 7 giorni dal login, senza prolungamento automatico della scadenza assoluta. Con la semplificazione approvata il 30 novembre 2026, questa durata e i 60 minuti dell'access token sono costanti nel codice, senza override d'ambiente. Il refresh token viene ruotato a ogni utilizzo e trasportato in un cookie HttpOnly; il server conserva lo stato necessario a revocare la sessione di autenticazione. I dettagli sono in 04-api.md. Questa sessione tecnica è distinta dalle sessioni pedagogiche.
 
 Cambio/reset password e disattivazione invalidano i token precedenti. La riattivazione di un account è esplicita e non rende validi i vecchi token. Il pedagogista gestisce gli account degli educatori; ogni utente può cambiare la propria password verificando quella corrente.
 
@@ -206,6 +206,6 @@ P1 comprende principalmente endpoint di sola lettura duplicati da altre risposte
 
 - Fase 2: modello ER, campi tecnici, vincoli, relazioni e politiche di cancellazione consolidati in [03-database.md](03-database.md).
 - Fase 3: endpoint, payload, risposte, errori, autorizzazioni e priorità consolidati in [04-api.md](04-api.md).
-- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: passi 1 e 2 autorizzati e completati il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti. Il passo 3 richiede nuova conferma.
+- Fase 4, primo momento completato: scelte su stack e cartelle consolidate in [02-architettura-tecnica.md](02-architettura-tecnica.md). Schemas e services confermati; scripts e pydantic-settings esclusi; configurazione con os.environ. Si useranno venv, PostgreSQL esistente, un file SQL iniziale con dati fittizi e verifiche manuali Postman; niente migrazioni, Docker o test automatici. Ordine di realizzazione e metodo per ciascun passo approvati dal proprietario il 25 novembre 2026, nella sezione 13 del documento tecnico. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026, usando Python 3.12 e PostgreSQL 16 esistenti. Schema/demo e mapping SQLAlchemy sono presenti; API e regole applicative restano da implementare. Il passo 4 richiede nuova conferma.
 
 I documenti 01–04 sono aggiornati con le decisioni approvate il 26 novembre 2026. Sono stati realizzati ambiente/base FastAPI e SQL iniziale con dati fittizi; i requisiti funzionali restano invariati. Modelli e API funzionali richiedono le successive conferme. Ogni decisione successiva che modifica il comportamento funzionale dovrà aggiornare anche questo documento.

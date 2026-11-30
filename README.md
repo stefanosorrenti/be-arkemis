@@ -2,9 +2,9 @@
 
 Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md](docs/05-stato-lavori.md); specifiche autorevoli in docs/01–04. Presentazione.md è un riepilogo personale.
 
-## Passo 1: cosa è disponibile
+## Cosa è disponibile dopo il passo 3
 
-App FastAPI minima, configurazione da variabili d'ambiente e CORS. Il passo 2 ha aggiunto SQL iniziale e database con dati fittizi. Swagger e OpenAPI sono disponibili; non ci sono ancora rotte di dominio, autenticazione, modelli o collegamento applicativo al database. La pagina Swagger mostra quindi “No operations defined in spec!”. È previsto.
+App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI sono disponibili; non ci sono ancora rotte di dominio o autenticazione. La pagina Swagger mostra quindi “No operations defined in spec!”. È previsto.
 
 - `app/main.py`: costruisce l'app, come il punto di avvio di Express.
 - `app/core/config.py`: legge e controlla le impostazioni, come la configurazione centralizzata di Laravel, ma senza caricare automaticamente un file .env.
@@ -35,40 +35,32 @@ La .venv è già stata creata in questo workspace. `python -m pip` usa il pip de
 
 Le variabili devono essere esportate nella stessa shell da cui parte Uvicorn. L'app **non legge .env** e non crea automaticamente database, utenti, tabelle o cartelle PDF.
 
-Per il solo avvio del passo 1 si può usare il seguente URL segnaposto: viene controllato nel formato, ma **non viene aperta una connessione**. Il database be_arkemis e il ruolo be_arkemis_app sono stati predisposti nel passo 2; saranno collegati all'app nel passo 3.
+Dopo aver attivato la .venv, configurare il database esistente con il ruolo be_arkemis_app. Il comando seguente chiede la password in modo nascosto e costruisce DATABASE_URL codificando i caratteri riservati. La password resta nell'ambiente della shell, senza scriverla in un file o nel comando salvato nella cronologia.
 
 ```bash
-export APP_ENV=development
-export DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/be_arkemis'
+export DATABASE_URL="$(python -c 'from getpass import getpass; from sqlalchemy import URL; print(URL.create("postgresql+psycopg", username="be_arkemis_app", password=getpass("Password PostgreSQL: "), host="127.0.0.1", port=5432, database="be_arkemis").render_as_string(hide_password=False))')"
 export JWT_ACCESS_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 export JWT_REFRESH_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
-export JWT_ISSUER=be-arkemis
-export ACCESS_TOKEN_TTL_MINUTES=60
-export REFRESH_TOKEN_TTL_DAYS=7
 export ALLOWED_ORIGINS='http://127.0.0.1:8000,http://localhost:8000'
 export COOKIE_SECURE=false
 export STORAGE_ROOT="$PWD/storage"
-export MAX_PDF_BYTES=10000000
-export LOG_LEVEL=INFO
 ```
 
-USER/PASSWORD sono placeholder. Il ruolo PostgreSQL predisposto è be_arkemis_app; il proprietario ha confermato di averne impostato la password il 27 novembre 2026; gli account demo sono descritti sotto. Al collegamento reale serviranno credenziali del progetto e password codificata per URL se contiene caratteri riservati. I comandi delle chiavi generano due segreti casuali distinti senza stamparli nel terminale. Rimangono nell'ambiente della shell; una nuova shell richiede nuova configurazione. Quando sarà implementata l'autenticazione, rigenerare le chiavi invaliderà i token precedenti.
+Non stampare DATABASE_URL e non incollarla in chat o nel repository. La password PostgreSQL è distinta dalle password degli account demo riportate sotto. Il proprietario ha confermato il collegamento TCP tramite SQLAlchemy il 27 novembre 2026. I comandi delle chiavi generano due segreti casuali distinti senza stamparli nel terminale. Rimangono nell'ambiente della shell; una nuova shell richiede nuova configurazione. Quando sarà implementata l'autenticazione, rigenerare le chiavi invaliderà i token precedenti.
 
-| Variabile | Controllo / default |
+| Variabile d'ambiente | Lettura / controllo |
 |---|---|
-| APP_ENV | development (default) oppure production |
-| DATABASE_URL | Obbligatoria, schema postgresql+psycopg, host e nome database |
+| DATABASE_URL | Obbligatoria; controllo del prefisso postgresql+psycopg://; interpretazione restante affidata a SQLAlchemy/psycopg |
 | JWT_ACCESS_SECRET, JWT_REFRESH_SECRET | Obbligatorie, distinte, almeno 32 byte ciascuna; generarne sempre 32 casuali |
-| JWT_ISSUER | Obbligatoria, non vuota |
-| ACCESS_TOKEN_TTL_MINUTES | Intero positivo, default 60 |
-| REFRESH_TOKEN_TTL_DAYS | Intero positivo, default 7 |
-| ALLOWED_ORIGINS | Obbligatoria, origini esatte separate da virgole, senza slash finale, percorsi o wildcard |
-| COOKIE_SECURE | true (default); false ammesso solo in development con origini locali |
-| STORAGE_ROOT | Obbligatorio, percorso Linux assoluto e privato; non creato né pubblicato dall'app |
-| MAX_PDF_BYTES | 10000000, limite fisso del contratto |
-| LOG_LEVEL | DEBUG, INFO (default), WARNING, ERROR, CRITICAL |
+| ALLOWED_ORIGINS | Obbligatoria; valori separati da virgole, con rimozione degli spazi attorno a ciascuna origine |
+| COOKIE_SECURE | Facoltativa, true per default; accetta true/false anche in maiuscolo |
+| STORAGE_ROOT | Obbligatoria; percorso Linux assoluto e privato, non creato né pubblicato dall'app |
 
-In production le origini devono usare HTTPS e COOKIE_SECURE deve essere true. I controlli verificano la configurazione, non la disponibilità del database o i permessi di storage. La classe Settings nasconde URL database e segreti dalla propria rappresentazione testuale.
+Costanti in app/core/config.py: JWT_ISSUER="be-arkemis", ACCESS_TOKEN_TTL_MINUTES=60, REFRESH_TOKEN_TTL_DAYS=7, MAX_PDF_BYTES=10000000 e LOG_LEVEL="INFO". Le variabili d'ambiente con questi nomi non vengono più lette. Anche APP_ENV è rimosso.
+
+Le impostazioni sono lette quando Python importa il modulo; dopo una modifica all'ambiente occorre riavviare il processo. Nei moduli si usa `from app.core import config` e, per esempio, `config.DATABASE_URL`: non esistono più Settings, load_settings() o impostazioni salvate in app.state.
+
+Inserire origini esatte, senza slash finale, percorsi o wildcard: con cookie/credenziali non usare *. Il file si limita a leggere e dividere la lista, senza validare il formato delle singole origini. In produzione usare origini HTTPS e COOKIE_SECURE=true; false è destinato al solo sviluppo HTTP locale. Queste sono istruzioni di configurazione, non condizioni controllate tramite APP_ENV. Restano i controlli essenziali sui valori obbligatori, segreti, prefisso DB, booleano del cookie e percorso assoluto. Non sono verificati disponibilità del database o permessi di storage. Non stampare le variabili contenenti segreti o l'intero contenuto del modulo config.
 
 CORS usa credenziali e origini esplicite, ammette gli header di versione previsti ed espone quelli di risposta. Non sostituisce autenticazione, autorizzazione o verifica Origin delle future rotte auth, previste nel passo 4. Riferimento: [documentazione FastAPI CORS](https://fastapi.tiangolo.com/tutorial/cors/).
 
@@ -77,7 +69,7 @@ CORS usa credenziali e origini esplicite, ammette gli header di versione previst
 Dopo attivazione e configurazione, nella stessa shell:
 
 ```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log --log-level "${LOG_LEVEL,,}"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log --log-level info
 ```
 
 Uvicorn è il server che esegue l'app FastAPI. `--reload` riavvia il server quando salvi codice: serve allo sviluppo. Gli access log sono disabilitati per non registrare URL/query con futuri dati personali. Ctrl+C arresta il server.
@@ -139,7 +131,7 @@ Poi, dentro psql:
 \q
 ```
 
-Il prompt chiede la password senza inserirla nel comando. Successivamente DATABASE_URL userà `postgresql+psycopg://be_arkemis_app:<PASSWORD_CODIFICATA_URL>@127.0.0.1:5432/be_arkemis`. Non usare la password degli account demo come credenziale PostgreSQL. Login TCP del ruolo applicativo non ancora verificato; i suoi permessi sono stati provati localmente tramite SET ROLE nella sessione amministrativa.
+Il prompt chiede la password senza inserirla nel comando. Successivamente DATABASE_URL userà `postgresql+psycopg://be_arkemis_app:<PASSWORD_CODIFICATA_URL>@127.0.0.1:5432/be_arkemis`. Non usare la password degli account demo come credenziale PostgreSQL. Login TCP con password e lettura ORM dei 4 utenti confermati dal proprietario nel passo 3. Le ulteriori prove ORM dell'assistente hanno usato una connessione amministrativa locale con SET LOCAL ROLE be_arkemis_app, esclusivamente per le verifiche: l'app deve usare DATABASE_URL del ruolo applicativo.
 
 ### Dati fittizi e account demo
 
@@ -182,9 +174,47 @@ Per riprovare un vincolo su un record demo, usare BEGIN, un SAVEPOINT e ROLLBACK
 Il database protegge già FK, unicità, durata, lunghezza descrizione e sovrapposizioni dell'educatore. Presenze coerenti, cardinalità 1–20, conflitti dei ragazzi, permessi degli operatori e aggiornamento versioni richiedono ancora i servizi applicativi: il controllo dei dati demo non equivale alla loro implementazione.
 
 Riferimenti tecnici: [vincoli PostgreSQL 16](https://www.postgresql.org/docs/16/ddl-constraints.html), [btree_gist](https://www.postgresql.org/docs/16/btree-gist.html).
+## Passo 3: collegamento e modelli SQLAlchemy
+
+- `app/db/base.py`: Base comune per descrivere le tabelle, senza crearle.
+- `app/db/session.py`: prepara direttamente un engine condiviso e definisce `get_db()`, che apre una Session per la richiesta e la chiude usando `with Session(...)` e `yield`.
+- `app/models/`: 12 classi nei domini previsti, comprese le tre tabelle ponte e AuthSession. `StudySession` rappresenta l'incontro pedagogico, distinta dalla Session tecnica dell'ORM.
+- `app/main.py`: configura i modelli e costruisce FastAPI/CORS con istruzioni in sequenza. Importa direttamente il modulo config, senza oggetti Settings o risorse in app.state; l'engine resta in db/session.py, usato direttamente da get_db. Nessuna factory, funzione lifespan o gestione asincrona di avvio/arresto.
+
+Un modello è paragonabile a un modello Eloquent per il mapping della tabella. SQLAlchemy usa però una Session esplicita per coordinare letture e modifiche. L'engine gestisce il pool; non apre una connessione fino alla prima query. **Il solo avvio di Swagger non dimostra che la password PostgreSQL sia corretta.**
+
+Dopo la configurazione di tutte le variabili della sezione precedente, verificare la connessione senza aggiungere endpoint. Anche l'import di app.db.session importa config e richiede quindi la configurazione completa:
+
+```bash
+python - <<'PY'
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+from app.db.session import engine
+from app.models import Appointment, User
+
+try:
+    with Session(engine) as session:
+        print("Role:", session.scalar(text("SELECT current_user")))
+        print("Users:", session.scalar(select(func.count()).select_from(User)))
+        print("Appointments:", session.scalar(select(func.count()).select_from(Appointment)))
+finally:
+    engine.dispose()
+PY
+```
+
+Con i demo attuali: ruolo be_arkemis_app, 4 utenti, 7 appuntamenti. In assenza di DATABASE_URL il comando si ferma prima della connessione.
+
+`get_db()` è già disponibile per le future rotte tramite `Depends(get_db)`: apre direttamente `Session(engine, autoflush=False, expire_on_commit=False)` e la chiude anche in caso di errore. Non è ancora collegata ad alcuna rotta di dominio. Il servizio aprirà `with session.begin():` prima delle query del caso d'uso: uscita riuscita significa commit; un'eccezione significa rollback. La semplice chiusura della Session **non salva** modifiche. `autoflush=False` richiede `session.flush()` esplicito quando servono gli ID generati o il controllo anticipato dei vincoli. Le risposte andranno materializzate con Session aperta e inviate solo dopo commit riuscito.
+
+L'engine dura quanto il processo Uvicorn: non viene più eseguito dispose all'arresto della sola app. Terminare il processo chiude le connessioni; chi usa l'engine in un comando manuale può liberarlo esplicitamente con `engine.dispose()`, come nell'esempio. La chiusura delle singole Session resta gestita da `with`.
+
+Le connessioni usano READ COMMITTED, fuso UTC, controllo delle connessioni riutilizzate e timeout di collegamento di 5 secondi. SQL e parametri non sono registrati dall'engine. Nessun `create_all`, modifica SQL o libreria aggiunta. Versioni, autori e date di aggiornamento saranno gestiti esplicitamente nei servizi; il mapping non implementa quei controlli.
+
+Per ActivityStudent, assegnare `activity` e `student_id`: la relazione con Activity copia anche session_id. `participation` è una relazione di sola lettura che usa entrambe le colonne della FK composta. Le cancellazioni ORM rispettano RESTRICT sullo storico; soltanto le associazioni di attività/documenti hanno la cancellazione in cascata prevista.
+
 ## Passi successivi
 
-Il passo 2 è completato. Il passo 3 (collegamento e modelli SQLAlchemy) richiede una nuova conferma; la password locale di be_arkemis_app risulta impostata secondo la conferma del proprietario; restano configurazione di DATABASE_URL e verifica della connessione. Nessun modello o collegamento applicativo è stato anticipato.
+I passi 1–3 sono completati; la semplificazione approvata di base.py, session.py e main.py è stata verificata il 28 novembre 2026. La semplificazione di core/config.py è stata approvata e verificata il 30 novembre: cookie refresh confermato nelle specifiche, origini CORS esplicite nell'ambiente. L'emissione del cookie e i controlli Origin/Referer delle rotte auth non sono ancora implementati. Il passo 4 (autenticazione e autorizzazione) richiede nuova conferma. Non sono presenti router, schemi o servizi applicativi anticipati.
 
 Il proprietario ha creato la repository del progetto; .gitignore è predisposto. Nessun Docker, migrazione, scripts, suite di test, frontend o libreria aggiuntiva di configurazione.
 

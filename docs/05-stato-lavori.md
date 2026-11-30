@@ -1,84 +1,112 @@
 # Stato dei lavori e istruzioni di ripresa
 
-Aggiornato: 27 novembre 2026. Questo file permette di riprendere in una nuova chat senza conoscere la conversazione precedente. Riassume stato e accordi; non sostituisce le specifiche.
+Aggiornato: **30 novembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
 
 ## Punto esatto di ripresa
 
-**Fase 4 — implementazione incrementale. Passi 1 e 2 completati e verificati il 27 novembre 2026.** Nessun lavoro incompleto sul passo 2; prossimo passo 3, non autorizzato. Il piano e il metodo della sezione 13 dell'architettura sono già approvati: non richiederne nuovamente l'approvazione.
+**Fase 4 — implementazione incrementale, sezione 13 dell'architettura. Passi 1, 2 e 3 completati e verificati.** Ultimo passo concluso: **3, collegamento e modelli SQLAlchemy**. Semplificazioni approvate concluse: db/base.py, db/session.py e main.py il 28 novembre; core/config.py e relativi import/documentazione il 30 novembre. Nessuna revisione di configurazione in sospeso. **Punto di ripresa: attendere autorizzazione al passo 4.** **Passo 4 (autenticazione e autorizzazione) non autorizzato: attendere conferma esplicita.** Spiegare un passo o aggiornare questo file non equivale ad autorizzarlo.
 
-La richiesta di aggiornare questo file o di spiegare il prossimo passo non autorizza a implementarlo. Il passo 2 è stato esplicitamente autorizzato e concluso. Il passo 3 richiede una nuova conferma del proprietario.
+Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
 ## Contesto e riferimenti autorevoli
 
-be-arkemis è il backend REST di un gestionale per un solo studio pedagogico: ragazzi, appuntamenti, presenze, attività e PDF condivisi. Educatori e pedagogisti hanno permessi distinti. Solo backend MVP/P0; frontend React e P1 sono rinviati.
+Backend REST MVP/P0 per un solo studio pedagogico: ragazzi, appuntamenti, presenze, attività e PDF; educatori e pedagogisti con permessi distinti. Frontend React e P1 rinviati.
 
-| Documento | Uso |
-|---|---|
-| [CANVAS.md](../CANVAS.md) | Contesto iniziale del progetto |
-| [01-funzionalita.md](01-funzionalita.md) | Requisiti e regole operative autorevoli |
-| [02-architettura-tecnica.md](02-architettura-tecnica.md) | Stack, responsabilità e piano approvato; sezione 13 per i passi |
-| [03-database.md](03-database.md) | Modello delle 12 tabelle, vincoli e concorrenza |
-| [04-api.md](04-api.md) | Contratti HTTP, permessi e priorità P0/P1 |
-| [README.md](../README.md) | Comandi WSL, configurazione e avvio |
+- [01-funzionalita.md](01-funzionalita.md): requisiti e regole operative.
+- [02-architettura-tecnica.md](02-architettura-tecnica.md): stack, responsabilità e piano approvato, in particolare sezione 13.
+- [03-database.md](03-database.md): schema, vincoli e concorrenza.
+- [04-api.md](04-api.md): contratti HTTP, permessi e priorità.
+- [README.md](../README.md): comandi WSL, configurazione, avvio e lettura ORM.
+- [CANVAS.md](../CANVAS.md): contesto iniziale. Presentazione.md è soltanto un riepilogo personale.
 
-Presentazione.md è soltanto un riepilogo personale e non prevale sulle specifiche. Nelle nuove chat leggere prima questo stato, poi i documenti pertinenti al passo, e controllare sempre i file effettivi: quanto progettato non è automaticamente implementato.
+Le specifiche 01–04 sono autorevoli. Quanto progettato non va dato per implementato.
 
 ## Metodo obbligatorio per ogni passo
 
-1. Verificare stato, specifiche, codice presente e autorizzazione. Se il passo è già completato, segnalarlo senza ripeterlo né avviare automaticamente il successivo.
-2. Prima delle modifiche spiegare brevemente obiettivo, file da creare/modificare e loro ruolo. Comunicare in italiano, scrivere codice in inglese. Il proprietario è principiante in Python/FastAPI ma conosce Laravel ed Express: usare spiegazioni semplici e confronti quando utili.
-3. Implementare soltanto il passo autorizzato. Discutere prima nuove librerie o cambiamenti architetturali; segnalare contraddizioni bloccanti prima di implementare la parte interessata.
-4. Verificare manualmente: Postman per le API; avvio, ispezione PostgreSQL e letture ORM per i passi iniziali. Non aggiungere endpoint provvisori di verifica.
-5. Aggiornare questo file alla fine del passo o quando si interrompe un lavoro incompleto: realizzato, verifiche effettive/esiti, problemi, attività residue, prossimo passo e autorizzazione. Distinguere progettato, implementato e verificato; non dichiarare superate prove non eseguite.
-6. Riportare cambiamenti di decisioni anche nelle specifiche pertinenti (01 funzionalità, 02 architettura, 03 database, 04 API), non soltanto qui. Mantenere lo stato breve e corrente, senza diario o duplicazione dei contratti.
-7. Spiegare il risultato e fermarsi: attendere conferma prima del passo successivo.
+1. Verificare autorizzazione, stato, specifiche e codice. Non ripetere un passo già completo né avviare automaticamente il successivo.
+2. Accordo del 28 novembre: procedere file per file, mostrare il codice proposto, spiegarlo e modificarlo soltanto dopo approvazione. Privilegiare meccanismi semplici e familiari (DeclarativeBase, create_engine, Session, get_db con yield). Prima delle modifiche spiegare brevemente obiettivo e file. Comunicare in italiano, codice in inglese. Il proprietario è principiante in Python/FastAPI, conosce Laravel ed Express: usare confronti quando utili.
+3. Implementare soltanto il passo autorizzato. Discutere prima nuove librerie o cambiamenti architetturali; segnalare contraddizioni bloccanti prima della parte interessata.
+4. Verificare manualmente: Postman per API; avvio, ispezione PostgreSQL e letture ORM per i passi iniziali. Nessun endpoint provvisorio o suite automatica.
+5. Aggiornare questo file a fine passo o all'interruzione: realizzato, verifiche effettive/esiti, problemi, residui, prossimo passo e autorizzazione. Distinguere progettato, implementato e verificato; niente verifiche dichiarate senza eseguirle.
+6. Riportare cambiamenti di decisioni anche nelle rispettive specifiche, non soltanto qui. Mantenere lo stato breve e corrente, senza diario o duplicazioni.
+7. Spiegare il risultato e fermarsi prima del passo successivo.
 
 ## Stack e vincoli confermati
 
-- Baseline **Python 3.12/PostgreSQL 16**, approvata il 27 novembre 2026 per usare l'ambiente esistente, sostituendo la precedente proposta 3.13/17.
-- FastAPI/Uvicorn, SQLAlchemy 2.0 e psycopg sincroni, Pydantic 2; venv/pip e versioni bloccate in requirements.txt. PyJWT, pwdlib[argon2], email-validator, python-multipart e pypdf fanno già parte dello stack installato.
-- Configurazione centralizzata con os.environ; nessun caricamento automatico .env. Schemas e services confermati, da aggiungere quando servono.
+- Baseline Python 3.12/PostgreSQL 16 esistenti, approvata il 27 novembre 2026 in sostituzione della proposta 3.13/17.
+- FastAPI/Uvicorn, SQLAlchemy 2.0 e psycopg sincroni, Pydantic 2; venv/pip, dipendenze bloccate in requirements.txt. PyJWT, pwdlib[argon2], email-validator, python-multipart e pypdf già installati.
+- Configurazione os.environ; nessun caricamento automatico .env. Schemas e services confermati, da creare quando servono.
 - PostgreSQL esistente, SQL iniziale con dati fittizi, nessuna creazione automatica di schema/account all'avvio.
-- Esclusi Docker, migrazioni/Alembic, uv, Ruff, suite automatica/tests/pytest/httpx, pydantic-settings/python-dotenv e cartella scripts. Non anticipare moduli vuoti, frontend o rotte P1.
+- Esclusi Docker, Alembic/migrazioni, uv, Ruff, suite/tests/pytest/httpx, pydantic-settings/python-dotenv e scripts. Non anticipare moduli vuoti, frontend o P1.
 
-## Implementato e situazione del workspace
+## Implementato
 
-**Passo 1:** .venv Linux, requirements.txt con dipendenze bloccate, app/main.py con FastAPI/CORS, app/core/config.py con os.environ e validazione, __init__.py, .gitignore e README. Verificato il 27 novembre 2026.
+| Passo completato | Risultato presente |
+|---|---|
+| 1 — Ambiente e FastAPI | .venv Linux, requirements.txt, main.py con FastAPI/CORS, core/config.py con variabili di modulo e controlli essenziali su os.environ, .gitignore e README |
+| 2 — SQL e demo | sql/init.sql: 12 tabelle, vincoli/indici, btree_gist e demo Argon2; eseguito in una transazione su be_arkemis; ruolo be_arkemis_app con accesso ai dati senza privilegi amministrativi |
+| 3 — Collegamento e ORM | app/db/base.py e session.py; 12 modelli tipizzati in 8 moduli app/models più registro __init__; main.py semplificato senza lifespan; engine diretto e get_db con Session; README e specifiche aggiornati |
 
-**Passo 2:** sql/init.sql con 12 tabelle, vincoli/indici e btree_gist; blocco demo separato con INSERT ... RETURNING e hash Argon2 pwdlib. Eseguito sul nuovo database locale be_arkemis, proprietario amministrativo stefa, in una sola transazione. Creato il ruolo be_arkemis_app non amministratore, con permessi sui dati e inizialmente senza password. Il proprietario ha confermato il 27 novembre 2026 di averla impostata; il valore non è stato condiviso con l'assistente. Comandi di setup, consultazione e credenziali pubbliche demo sono nel README; specifiche 01–04 aggiornate senza cambiare il modello.
+**Solo progettato:** autenticazione, dipendenze di identità/permessi, router/schemi/servizi, controlli applicativi di permessi/concorrenza/versioni, gestione PDF. La dipendenza get_db è presente ma non ancora usata da rotte di dominio. OpenAPI ha ancora paths vuoto. Il modello AuthSession non implementa il login.
 
-Dati attuali: 4 utenti, 4 ragazzi, 4 materie, 4 tipologie, 7 appuntamenti, 11 partecipazioni, 3 sessioni, 3 attività e 4 attribuzioni. documents, document_students e auth_sessions vuote. Appuntamenti programmati demo al 28 novembre 2026: sono date fissate all'inizializzazione, non si aggiornano automaticamente.
+Engine lazy sincrono creato direttamente in db/session.py: READ COMMITTED, UTC, pool_pre_ping, timeout connessione 5 secondi. get_db usa with Session(engine, autoflush=False, expire_on_commit=False) e yield; nessuna factory. main.py configura modelli e app con istruzioni in sequenza, senza asynccontextmanager/lifespan. Non si conservano impostazioni/engine in app.state: main.py e db/session.py importano direttamente il modulo config. L'engine è definito in db/session.py e usato direttamente da get_db, senza import in main.py; il pool dura quanto il processo, senza dispose automatico alla chiusura della sola app. base.py conserva DeclarativeBase e convenzione dei nomi PK per allinearsi allo SQL. core/config.py usa variabili in maiuscolo, required() e semplici if; Settings/dataclass/load_settings rimossi. L'import del modulo richiede le cinque variabili obbligatorie sotto indicate e legge l'ambiente una volta per processo. Il servizio futuro possiederà session.begin(); chiudere la Session non effettua commit. Nessun create_all o onupdate automatico di versioni/autori. ActivityStudent.activity scrive session_id; participation è viewonly con join composto. Cascata solo sulle associazioni di attività/documenti; storico RESTRICT.
 
-**Solo progettato:** engine/Session e modelli SQLAlchemy, autenticazione, API di dominio e gestione PDF. app/db e app/models sono assenti; main.py non registra rotte di dominio e non si connette al DB. Nessuna creazione automatica di schema all'avvio.
+## Configurazione approvata — 30 novembre 2026
 
-Workspace Linux: /home/stefa/dev/be-arkemis, WSL Ubuntu-24.04. Python 3.12.3, PostgreSQL 16.15, cluster 16/main su 5432, btree_gist 1.7 nel database del progetto. Usare .venv Linux e comandi Bash del README. Il server FastAPI temporaneo del passo 1 è stato arrestato; ambiente/chiavi non vanno presunti persistenti in una nuova shell.
+- Ambiente: DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ALLOWED_ORIGINS e STORAGE_ROOT obbligatorie; COOKIE_SECURE facoltativa (true per default, false per HTTP locale).
+- Costanti nel codice: issuer be-arkemis, access 60 minuti, refresh 7 giorni assoluti, PDF 10000000 byte e log INFO. APP_ENV e override d'ambiente delle costanti non vengono più letti.
+- ALLOWED_ORIGINS si divide sulle virgole, eliminando gli spazi esterni. Nessun controllo dettagliato sul formato delle origini o incrociato ambiente/cookie: configurare origini esplicite, senza wildcard, HTTPS e Secure in produzione. Restano controlli su obbligatorietà, prefisso DB, segreti distinti di almeno 32 byte, booleano cookie e percorso assoluto.
+- **Refresh in cookie HttpOnly confermato**, CORS con allow_credentials=True. Scartata la proposta intermedia di refresh nel JSON/CORS wildcard. Login, emissione/rotazione cookie e controlli Origin/Referer delle richieste auth restano al passo 4.
+- Nessun caricamento automatico .env. Riavviare il processo dopo cambiamenti alle variabili; usare i comandi aggiornati nel README. Nessun segreto scritto nel repository.
 
-**Repository:** creata dal proprietario. Prima del passo 2, main risultava collegato a origin/main e .gitignore aveva una modifica del proprietario, preservata. Consultare nuovamente lo stato solo in lettura quando necessario; nessun commit/staging/push eseguito dall'assistente.
+## Ambiente e dati locali
+
+Workspace /home/stefa/dev/be-arkemis in WSL Ubuntu-24.04; .venv Linux, Python 3.12.3, PostgreSQL 16.15, cluster 16/main su porta 5432, btree_gist 1.7 nel database del progetto. Usare Bash del README, non Python Windows.
+
+Database be_arkemis, proprietario amministrativo stefa; **identità dell'app be_arkemis_app**, non amministratore. Password impostata dal proprietario e mai condivisa con l'assistente. **Connessione TCP SQLAlchemy con password confermata dal proprietario nel passo 3:** current_user=be_arkemis_app, 4 utenti. Non richiedere di reimpostare la password. Il README costruisce DATABASE_URL con getpass e codifica URL, senza salvarla in file. Le variabili della shell del proprietario non sono disponibili ai processi dell'assistente né vanno presunte persistenti nelle nuove shell.
+
+Demo: 4 utenti, 4 ragazzi, 4 materie, 4 tipologie, 7 appuntamenti, 11 partecipazioni, 3 sessioni, 3 attività, 4 attribuzioni. documents, document_students e auth_sessions vuote. Account/password dimostrativi pubblici nel README, distinti dalla password PostgreSQL. Le date degli appuntamenti programmati sono fissate al 28 novembre 2026 e non si aggiornano col tempo.
+
+Non rieseguire init.sql sul database popolato: non è una migrazione/reset. Le prove del passo 3 non hanno conservato modifiche ai dati; gli inserimenti annullati possono avanzare le sequenze, comportamento normale. Il server temporaneo di verifica è stato arrestato.
+
+## Verifiche effettuate — 27 novembre 2026
+
+| Passo | Esito osservato |
+|---|---|
+| 1 | Installazione/pip check riusciti; avvio/arresto Uvicorn; Swagger nel browser; /docs, /redoc, /openapi.json 200 con paths vuoto; CORS e rifiuto configurazioni invalide; segreti esclusi dalla repr Settings |
+| 2 | SQL COMMIT e ispezione schema riusciti; demo coerenti, hash verificati; vincoli di durata/conflitto educatore, unicità/CHECK/FK/cancellazioni provati; SET ROLE consentiva CRUD e rifiutava CREATE TABLE; riesecuzione SQL rifiutata preservando i dati |
+| 3 — Mapping/schema | configure_mappers senza avvisi; confronto delle 12 tabelle/84 colonne per tipi, nullabilità, default, identity; PK/FK con colonne e azioni, nomi CHECK/UNIQUE, indici con espressioni/unicità; esclusione GiST ispezionata |
+| 3 — Letture e scritture ORM | Relazioni dei dati popolati leggibili; FK utenti disambiguate, join composti e timestamp UTC corretti; creazione temporanea attività/attribuzione con propagazione session_id e default; cascata attività con figli caricati e documento con figli non caricati; RESTRICT su storico |
+| 3 — Transazioni | READ COMMITTED/UTC, Session nuova senza transazione attiva; session.begin esplicito; flush seguito da chiusura senza commit annulla modifiche; conteggi e valore modificato risultano invariati |
+| 3 — FastAPI | Lifespan rende disponibili engine/factory senza connessione anticipata e dispone il pool; Uvicorn avvio/arresto puliti; /docs, /redoc e /openapi.json HTTP 200, paths vuoto |
+| 3 — Password/TCP | Eseguita dal proprietario nel suo terminale e confermata in chat: connessione SQLAlchemy/psycopg come be_arkemis_app, 4 utenti letti; l'assistente non conosce la password |
+
+Verifiche dell'assistente tramite comandi temporanei Python/psql, senza file di test o nuove librerie. Per le prove ORM è stata usata una connessione locale amministrativa con SET LOCAL ROLE be_arkemis_app, non un login TCP dell'assistente. Scritture annullate con rollback; nessuna prova di concorrenza applicativa o API Postman ancora possibile. L'avvio HTTP da solo non verifica il database. Controlli finali Git esclusivamente in lettura.
+
+## Verifiche della semplificazione — 28 novembre 2026
+
+Import senza apertura di connessioni; mapping di 12 tabelle/84 colonne e nomi PK conservati. get_db crea Session distinte senza transazioni già avviate; letture di 4 utenti/7 appuntamenti, READ COMMITTED e UTC confermati. Chiusura del generatore sia normale sia con errore restituisce le connessioni al pool; un aggiornamento con flush viene annullato alla chiusura e il valore originale è conservato. Transazione esplicita con begin verificata. Uvicorn avviato/arrestato, docs/redoc/openapi 200 e paths vuoto; preflight CORS riuscito; chiave JWT mancante continua a impedire l'avvio. config.py invariato, nessuna dipendenza aggiunta.
+
+Prove manuali temporanee, senza file di test o endpoint aggiunti. DB verificato tramite autenticazione locale amministrativa + SET LOCAL ROLE be_arkemis_app; password TCP non riprovata dall'assistente. Dati conservati, server temporaneo arrestato. Le prove lifespan della tabella precedente descrivono la versione del 27 novembre, ora sostituita.
+
+Rimosso successivamente, su conferma del proprietario, app.state.db_engine e il relativo import da main.py. Verificati import dell'app e generazione OpenAPI con paths vuoto; config.py ancora invariato. Non ripetute le prove HTTP/DB per questa sola rimozione.
+
+## Verifiche configurazione — 30 novembre 2026
+
+Import di app e ORM riusciti senza connessione anticipata; lista origini ripulita dagli spazi; COOKIE_SECURE true predefinito e false esplicito; costanti non sovrascritte dai vecchi export. Rifiutati 12 casi di valori mancanti/invalidi (obbligatori, driver DB, segreti corti/uguali, booleano cookie, percorso relativo), senza esporre i segreti generati nei messaggi.
+
+Uvicorn avviato/arrestato: docs/redoc/openapi 200 e paths vuoto. Preflight CORS consentito per entrambe le origini locali, con credenziali e header auth/versioni; origine non elencata rifiutata, header di versione esposti. Lettura tramite get_db di 4 utenti/7 appuntamenti, UTC/READ COMMITTED e restituzione della connessione al pool riuscite. Connessione di prova locale amministrativa + SET LOCAL ROLE, senza password TCP. Nessuna modifica ai dati, libreria, endpoint o file di test aggiunto.
+
+**Non verificati cookie reali, login, refresh o CSRF: non sono ancora implementati.** Le verifiche del 27/28 novembre documentano le versioni precedenti, compresi Settings e lifespan ora rimossi.
+
+## Problemi e prossimo passo
+
+Nessun blocco aperto della semplificazione approvata; nessun cambiamento allo schema o al trasporto dei token. Costanti e modalità di configurazione aggiornate nei documenti 01–04 e nel README. La nuova organizzazione tecnica e il ciclo di vita del pool sono documentati in 02-architettura-tecnica.md. Configurare le variabili nella shell di avvio seguendo il README; non copiare segreti in chat o nei file versionati.
+
+**Prossimo: passo 4 — autenticazione e autorizzazione, in attesa di conferma.** Non ripetere la semplificazione di configurazione/base già approvata e conclusa. L'approvazione del 30 novembre riguardava questa semplificazione, non l'implementazione dell'autenticazione. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
+
 ## Versionamento riservato al proprietario
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
 
-## Verifiche eseguite — 27 novembre 2026
-
-Passo 1 (non ripetuto nel passo 2): installazione e pip check riusciti; Uvicorn avviato/arrestato; Swagger nel browser e /docs, /redoc, /openapi.json con 200 e paths vuoto; rotte di dominio assenti. Verificati CORS, rifiuto delle configurazioni invalide e assenza di segreti nella rappresentazione Settings.
-
-| Verifica del passo 2 | Esito osservato |
-|---|---|
-| Esecuzione SQL e ispezione catalogo PostgreSQL | COMMIT riuscito; 12 tabelle, btree_gist 1.7, indici, GiST e FK composte presenti |
-| Coerenza dei demo | Zero anomalie nelle query per esiti/sessioni, cardinalità, presenze delle attività, sovrapposizioni dei ragazzi, risorse programmate attive, autori e primo utilizzo cataloghi |
-| Hash e identity | Tutti i 4 hash salvati verificano le password demo con pwdlib; 7 sequenze coerenti con gli ID |
-| Durata e conflitti educatore | 14/481 minuti e frazioni rifiutati; 15/17/480 ammessi; consecutivi ammessi, sovrapposizione rifiutata dal GiST |
-| Unicità e CHECK | Rifiutati catalogo duplicato con maiuscole diverse, email duplicata, versione zero e traccia esito incompleta; descrizione 5000 ammessa, 5001 e soli spazi rifiutati |
-| FK e cancellazioni | Rifiutati educatore inesistente, partecipante esterno all'incontro, sessione errata dell'attività, eliminazione materia usata e sessione con attività; DELETE attività rimuove solo i suoi collegamenti, preservando sessione e ragazzi |
-| Permessi applicativi | Tramite SET ROLE be_arkemis_app: lettura/modifica/cancellazione dati consentite, CREATE TABLE rifiutato; ruolo non superuser, senza CREATEDB/CREATEROLE; password non ancora impostata al momento di questa prova |
-| Riesecuzione init.sql | Rifiutata dal controllo del database non vuoto; dati conservati |
-
-Prove manuali via psql e comandi temporanei Python, senza suite automatica, nuovi file di test o DB separato. Le prove di modifica hanno usato SAVEPOINT e ROLLBACK finale, conservando i demo. Nessuna verifica UI VS Code o Postman in questo passo. Non ancora verificati login TCP di be_arkemis_app, modelli/API o concorrenza applicativa; le query sui demo non implementano i futuri servizi.
-
-## Prossima azione dopo autorizzazione
-
-**Passo 3 — collegamento e modelli SQLAlchemy, non autorizzato.** Leggere 03-database.md, SQL reale e sezioni pertinenti di 02/04; confrontare sempre il database presente con le specifiche. Spiegare i file, poi realizzare engine/Session sincroni, base dichiarativa e modelli/relazioni delle 12 tabelle. Usare lo schema esistente, senza create_all, riesecuzione init.sql o nuovi endpoint di verifica.
-
-**Password impostata dal proprietario:** conferma ricevuta il 27 novembre 2026, senza condivisione del valore. Non richiedere di impostarla nuovamente. Nel passo 3, dopo autorizzazione, configurare DATABASE_URL con la credenziale codificata per URL fuori dai file versionati e verificare la connessione. L'assistente non ha eseguito un login TCP con password: SET ROLE e conferma dell'impostazione non equivalgono alla verifica della connessione FastAPI. Non usare il ruolo amministrativo stefa come identità dell'app.
-
-Nessun blocco residuo dello schema/demo del passo 2. Non rieseguire sql/init.sql sul database popolato: non è una migrazione. **Attendere conferma esplicita prima del passo 3; al suo termine fermarsi di nuovo.**
+Alla ripresa del 30 novembre erano ancora presenti le modifiche non versionate del passo 3 e delle semplificazioni precedenti (app/db e app/models non tracciate); sono state preservate. L'assistente ha applicato soltanto la semplificazione approvata e aggiornato la documentazione, senza staging/commit/push. Verificare nuovamente lo stato in lettura nelle riprese.

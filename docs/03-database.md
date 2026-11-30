@@ -1,8 +1,8 @@
 # Database: modello concettuale e tecnico
 
-Stato: modello consolidato, integrato con autenticazione, correzioni storiche, versioni e tracciabilità minima approvate. Ultimo aggiornamento: 27 novembre 2026 (stato di implementazione; requisiti del 26 novembre invariati).
+Stato: modello consolidato, integrato con autenticazione, correzioni storiche, versioni e tracciabilità minima approvate. Ultimo aggiornamento: 30 novembre 2026 (durata refresh come costante nel codice; schema invariato).
 
-Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Il 27 novembre 2026 sono stati completati i passi 1 e 2 con Python 3.12/PostgreSQL 16: le 12 tabelle sono implementate in sql/init.sql e inizializzate con dati fittizi in be_arkemis. Modelli ORM e API di dominio non sono implementati; il passo 3 non è autorizzato. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
+Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Il 27 novembre 2026 sono stati completati i passi 1–3 con Python 3.12/PostgreSQL 16: le 12 tabelle sono implementate in sql/init.sql, inizializzate con dati fittizi in be_arkemis e mappate in app/models. Engine e Session sono presenti; API e regole dei servizi restano da implementare. Il passo 4 richiede nuova conferma. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Scelte generali
 
@@ -247,7 +247,7 @@ Sessioni tecniche di autenticazione, distinte da sessions (incontri pedagogici).
 | created_at | TIMESTAMPTZ | DEFAULT now() |
 | updated_at | TIMESTAMPTZ | DEFAULT now(), aggiornato dal backend |
 
-CHECK expires_at > created_at. Valore tecnico iniziale configurabile: scadenza a 7 giorni dal login. La rotazione non sposta expires_at. I token non sono salvati in chiaro nel database; il refresh è un JWT firmato con finalità distinta da quello di accesso. Contiene identificatore della sessione, utente, versione account e generazione. La firma autentica tali dati prima di consultarli o usarli per revocare una sessione.
+CHECK expires_at > created_at. Scadenza a 7 giorni dal login, con durata definita come costante nel codice secondo l'approvazione del 30 novembre 2026. La rotazione non sposta expires_at. I token non sono salvati in chiaro nel database; il refresh è un JWT firmato con finalità distinta da quello di accesso. Contiene identificatore della sessione, utente, versione account e generazione. La firma autentica tali dati prima di consultarli o usarli per revocare una sessione.
 
 Il refresh verifica firma, algoritmo atteso, issuer/audience, tipo refresh, scadenza, account attivo, token_version e sessione non revocata/scaduta. Blocca users e auth_sessions nell'ordine indicato, ricontrolla e incrementa atomicamente refresh_generation. Emette un nuovo refresh e un access token. Una generazione precedente, presentata con firma e altri dati validi, indica riutilizzo: revoca la sessione tecnica e richiede nuovo login. Una firma non valida non deve provocare revoche basate su claim non affidabili. Il client deve serializzare i refresh, anche tra schede dello stesso browser.
 
@@ -344,7 +344,7 @@ Dipendenze dello schema SQL, non piano di realizzazione: users e cataloghi; auth
 
 L'inizializzazione si eseguirà esplicitamente su un database vuoto del progetto. Non conterrà reset distruttivi automatici e non sarà lanciata all'avvio dell'API. Modificare il file SQL non aggiorna il database già inizializzato: eventuali adeguamenti manuali saranno espliciti. Modelli ORM, SQL e documentazione devono rimanere coerenti. Nessun create_all alternativo, nessun database dedicato ai test automatici.
 
-Il piano approvato il 25 novembre 2026 nella sezione 13 di 02-architettura-tecnica.md colloca il file SQL completo e i dati demo al passo 2, seguito dai modelli ORM al passo 3, prima delle API di dominio. Questo consente ai primi moduli di applicare già i controlli che interrogano appuntamenti e attività. Anche il metodo di lavoro è approvato. La successiva autorizzazione esplicita del passo 2 ha consentito scrittura ed esecuzione del SQL; il passo 3 attende conferma.
+Il piano approvato il 25 novembre 2026 nella sezione 13 di 02-architettura-tecnica.md colloca il file SQL completo e i dati demo al passo 2, seguito dai modelli ORM al passo 3, prima delle API di dominio. Questo consente ai primi moduli di applicare già i controlli che interrogano appuntamenti e attività. Anche il metodo di lavoro è approvato. Le successive autorizzazioni esplicite hanno consentito scrittura/esecuzione del SQL al passo 2 e collegamento/modelli ORM al passo 3, entrambi completati.
 
 La Fase 3 è documentata in 04-api.md con distinzione P0/P1. DATABASE_URL sarà letto tramite os.environ nella configurazione centralizzata; non si usa pydantic-settings. Il file SQL include l'inizializzazione dimostrativa senza cartella scripts. Queste scelte non cambiano le 12 tabelle. Il rinvio di un filtro non elimina la relazione o il vincolo sottostante. Ogni variazione approvata aggiorna questo documento e, se funzionale, anche 01-funzionalita.md.
 
@@ -356,4 +356,8 @@ I demo comprendono tutti gli stati degli appuntamenti, una sessione vuota, attiv
 
 Setup del passo 2: database be_arkemis di proprietà amministrativa di stefa; ruolo distinto be_arkemis_app con LOGIN, inizialmente creato senza password, non superuser, senza CREATEDB/CREATEROLE. Ha CONNECT, USAGE dello schema, SELECT/INSERT/UPDATE/DELETE sulle tabelle e USAGE/SELECT sulle sequenze, senza CREATE o proprietà degli oggetti. Il README descrive creazione e concessioni separatamente dal SQL dello schema e il comando interattivo per impostare localmente la password prima del passo 3. Nessuna credenziale PostgreSQL è salvata nel repository; nessun cambiamento a configurazione del server o ad altri database.
 
-Aggiornamento del 27 novembre 2026: il proprietario ha confermato di aver impostato la password locale di be_arkemis_app. Il valore non è stato condiviso con l'assistente; il login TCP non è stato verificato dall'assistente. Configurazione e verifica della connessione applicativa restano al passo 3.
+Aggiornamento del 27 novembre 2026: il proprietario ha impostato la password locale di be_arkemis_app e confermato una connessione TCP tramite SQLAlchemy/psycopg, con current_user=be_arkemis_app e 4 utenti letti. Il valore non è stato condiviso con l'assistente. Le prove dell'assistente hanno usato SET LOCAL ROLE sulla connessione amministrativa locale; non equivalgono a una sua prova diretta della password.
+
+## Mapping implementato nel passo 3
+
+Le 12 classi in app/models mappano le 84 colonne, i vincoli e gli indici dello schema esistente; le tabelle ponte sono nei rispettivi moduli. StudySession rappresenta sessions, distinta dalla Session SQLAlchemy. La FK composta di ActivityStudent viene gestita tramite activity per la scrittura di session_id e participation di sola lettura per il riferimento al partecipante. Le cancellazioni in cascata ORM riguardano soltanto i collegamenti eliminabili insieme ad attività/documenti; lo storico resta protetto da RESTRICT. Versioni, autori, primo utilizzo e regole di dominio non sono automatismi del mapping: verranno gestiti nei servizi. Dettagli di connessione/transazioni nella sezione 6–7 dell'architettura; verifiche e limiti nello stato lavori. sql/init.sql e i contratti del database sono invariati.

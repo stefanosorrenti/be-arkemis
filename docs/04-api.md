@@ -1,8 +1,8 @@
 # API REST: contratti e priorità
 
-Stato: contratti consolidati con JWT da 60 minuti, refresh automatico, correzioni storiche, versioni, tracciabilità minima e limiti approvati. Ultimo aggiornamento: 27 novembre 2026 (stato di implementazione; requisiti del 26 novembre invariati).
+Stato: contratti consolidati con JWT da 60 minuti, refresh automatico, correzioni storiche, versioni, tracciabilità minima e limiti approvati. Ultimo aggiornamento: 30 novembre 2026 (durate nel codice e trasporto refresh in cookie riconfermati; rotte non implementate).
 
-Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI) e 2 (SQL iniziale e dati fittizi). Le rotte di questo contratto restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
+Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI), 2 (SQL iniziale e dati fittizi) e 3 (collegamento e modelli SQLAlchemy). Le rotte di questo contratto restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Priorità e perimetro
 
@@ -127,7 +127,7 @@ TokenRead contiene access_token (stringa), token_type (letterale bearer), expire
 
 ### Rinnovo, durata e revoca
 
-Access JWT: durata 60 minuti approvata. Default tecnico configurabile del refresh: 7 giorni assoluti dal login. Ogni rinnovo rilascia un nuovo access token e ruota il refresh, senza spostare la scadenza assoluta. Vicino alla scadenza della sessione tecnica, expires_in è il minore tra 3600 e i secondi residui; non si supera la durata massima della sessione.
+Access JWT: durata 60 minuti approvata. Refresh: 7 giorni assoluti dal login. Entrambe le durate sono costanti nel codice, senza override d'ambiente, come approvato il 30 novembre 2026. Ogni rinnovo rilascia un nuovo access token e ruota il refresh, senza spostare la scadenza assoluta. Vicino alla scadenza della sessione tecnica, expires_in è il minore tra 3600 e i secondi residui; non si supera la durata massima della sessione.
 
 Access e refresh sono JWT con finalità/audience separate, firma verificata con algoritmo configurato esplicitamente, issuer, scadenza e claim richiesti. Un refresh non può autenticare una rotta dati; un access token non può essere usato come refresh. Non si accettano algoritmi scelti dal token.
 
@@ -138,6 +138,8 @@ Ogni accesso alle API verifica utente attivo, token_version, appartenenza e vali
 Logout è ripetibile: 204 anche se cookie assente, scaduto o già revocato, con cancellazione del cookie. Una sessione ancora esistente può essere revocata tramite un refresh correttamente firmato appartenente a quella sessione anche se già ruotato. Non si usa alcun claim non verificato per revocare sessioni.
 
 ### Cookie e futuro client
+
+Decisione riconfermata il 30 novembre 2026: il refresh resta nel cookie HttpOnly, non nel body JSON. ALLOWED_ORIGINS proviene dall'ambiente come lista esplicita separata da virgole; CORS mantiene le credenziali abilitate. La semplificazione dei controlli nel file config.py non elimina i controlli Origin/Referer delle richieste descritti sotto, che restano da implementare al passo 4.
 
 Cookie host-only `refresh_token`, HttpOnly, Secure in produzione HTTPS, SameSite=Lax, Path=/api/v1/auth. Scadenza del cookie allineata alla scadenza assoluta della sessione, anche dopo rotazione. Cancellazione con gli stessi attributi di path/domain. Nessun token in URL o log; risposte login/refresh con Cache-Control: no-store.
 

@@ -1,8 +1,8 @@
 # Architettura tecnica e piano di implementazione
 
-Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1 e 2 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 27 novembre 2026. Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
+Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 30 novembre 2026 (configurazione semplificata approvata, cookie refresh confermato). Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
 
-Questo documento descrive scelte tecniche e struttura prevista. Il 27 novembre 2026 il proprietario ha autorizzato i passi 1 e 2: ambiente, dipendenze, app minima/configurazione e SQL iniziale con dati fittizi. Modelli e moduli di dominio restano subordinati all'autorizzazione dei rispettivi passi. Le precedenti proposte di Alembic, Docker, uv, Ruff e test automatici sono superate; non fanno parte del progetto.
+Questo documento descrive scelte tecniche e struttura prevista. Il 27 novembre 2026 il proprietario ha autorizzato e concluso i passi 1–3: ambiente, app/configurazione, SQL/demo e collegamento/modelli ORM. Le API e i servizi di dominio restano subordinati all'autorizzazione dei rispettivi passi. Le precedenti proposte di Alembic, Docker, uv, Ruff e test automatici sono superate; non fanno parte del progetto.
 
 Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md), [API e priorità](04-api.md). I contratti approvati restano validi; le scelte organizzative approvate diventano operative limitatamente al passo autorizzato. Le rotte e i filtri P1 non fanno parte della prima implementazione.
 
@@ -40,13 +40,15 @@ Baseline approvata il 27 novembre 2026: Python 3.12, PostgreSQL 16, SQLAlchemy 2
 
 venv isola le librerie del progetto dentro WSL, pip le installa. requirements.txt registra le dipendenze dirette e transitive effettivamente installate, con versioni bloccate. Non sono previsti uv, uv.lock o tool aggiuntivi di gestione dell'ambiente. La virtualenv .venv è stata creata e lo stack approvato installato nel passo 1; i pacchetti per SQL/JWT/PDF non implicano implementazione dei relativi moduli.
 
-Il server PostgreSQL esistente è stato verificato in WSL: cluster 16/main, versione 16.15, porta 5432, online. Una lettura sul database amministrativo postgres con il ruolo locale stefa ha confermato versione e disponibilità di btree_gist 1.7, non installata in quel database. Questa ispezione del passo 1 non aveva creato database, ruoli o estensioni. Nel successivo passo 2 sono stati creati be_arkemis, il ruolo be_arkemis_app e btree_gist nel solo database del progetto. L'API gira nella virtualenv WSL; DATABASE_URL è già validata nel formato, ma il collegamento applicativo arriva al passo 3 dopo l'inizializzazione esplicita del passo 2. Non si crea un database separato per test automatici.
+Il server PostgreSQL esistente è stato verificato in WSL: cluster 16/main, versione 16.15, porta 5432, online. Una lettura sul database amministrativo postgres con il ruolo locale stefa ha confermato versione e disponibilità di btree_gist 1.7, non installata in quel database. Questa ispezione del passo 1 non aveva creato database, ruoli o estensioni. Nel successivo passo 2 sono stati creati be_arkemis, il ruolo be_arkemis_app e btree_gist nel solo database del progetto. L'API gira nella virtualenv WSL; DATABASE_URL è validata nel formato; il passo 3 ha aggiunto engine e Session dopo l'inizializzazione esplicita del passo 2. Il proprietario ha confermato il login TCP con password e la lettura ORM dei 4 utenti demo. Non si crea un database separato per test automatici.
 
 Riferimenti: [venv e pip](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/), [installazione Psycopg 3](https://www.psycopg.org/psycopg3/docs/basic/install.html), [JWT e password in FastAPI](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/), [PdfReader](https://pypdf.readthedocs.io/en/latest/modules/PdfReader.html).
 
 ### Configurazione confermata: os.environ
 
-Il proprietario ha escluso pydantic-settings. Le impostazioni sono lette attraverso os.environ e centralizzate in core/config.py: DATABASE_URL, chiavi JWT, durata token, origini consentite e percorso PDF. I valori dell'ambiente sono stringhe: conversioni a interi/booleani/liste e controlli dei valori obbligatori saranno espliciti. Segreti mancanti o impostazioni invalide devono produrre un errore comprensibile all'avvio, senza default segreti impliciti.
+Il proprietario ha escluso pydantic-settings. Semplificazione approvata il 30 novembre 2026: core/config.py contiene semplici variabili di modulo, la funzione required() e controlli espliciti con ValueError. DATABASE_URL, chiavi JWT, origini consentite, percorso PDF e COOKIE_SECURE provengono da os.environ. Issuer, durate token, limite PDF e livello log sono costanti nel codice. Eliminati Settings/dataclass, load_settings(), funzioni generiche di conversione e APP_ENV.
+
+Restano i controlli di presenza/non vuoto, prefisso postgresql+psycopg://, segreti distinti di almeno 32 byte, COOKIE_SECURE true/false e STORAGE_ROOT assoluto. ALLOWED_ORIGINS viene soltanto divisa sulle virgole e ripulita dagli spazi esterni: niente validazione dettagliata delle origini o controlli incrociati ambiente/HTTPS/cookie. La configurazione deve comunque usare origini esplicite (niente wildcard con credenziali), HTTPS e cookie Secure in produzione; false solo per HTTP locale. Non confondere i controlli eliminati sulla configurazione con i controlli Origin/Referer sulle richieste auth, ancora previsti dal contratto e da implementare al passo 4.
 
 os.environ non carica da solo un file .env. Le variabili saranno impostate nell'ambiente WSL o nella configurazione di avvio scelta e descritte nel README con placeholder. Non si introduce python-dotenv o altro caricatore automaticamente. Pydantic rimane lo strumento per gli schemi API; la configurazione non richiede un nuovo pacchetto.
 
@@ -189,6 +191,18 @@ POST multipart accetta una materia facoltativa e attiva; omissione significa nes
 
 GET /documents mantiene la lista paginata e aggiunge i filtri P0 subject_id e without_subject. Il futuro client raggruppa per ID della materia, usando NULL per «Senza materia» e caricando le pagine necessarie: una sola pagina non rappresenta tutta la raccolta. Una rinomina si riflette nei nomi mostrati; una disattivazione non nasconde i documenti già classificati. Non si usa il nome della materia come chiave o percorso file e non si generano cartelle fisiche. La presentazione resta un compito del frontend futuro.
 
+### Base ORM implementata nel passo 3
+
+`app/db/base.py` contiene DeclarativeBase; `app/models/__init__.py` importa tutte le 12 classi per registrare anche le relazioni fra domini. I modelli rispecchiano SQL, incluse identity, default server, vincoli nominati, FK composte, indici lower(name) ed esclusione GiST. Nessuna generazione dello schema.
+
+Semplificazione approvata il 28 novembre 2026: i file restano separati. `app/db/session.py` definisce direttamente `engine = create_engine(...)` e `get_db()`, con `with Session(engine, autoflush=False, expire_on_commit=False) as db: yield db`. Nessuna factory o funzione costruttrice aggiuntiva; la Session è distinta per richiesta e viene chiusa anche in caso di errore, senza commit implicito. Il servizio mantiene la responsabilità di begin/commit/rollback.
+
+L'engine conserva psycopg sincrono, READ COMMITTED, pool_pre_ping, timeout connessione 5 secondi, timezone UTC, echo disabilitato e parametri nascosti negli errori SQLAlchemy. Viene preparato all'import del modulo usando config.DATABASE_URL, senza aprire connessioni; anche gli import da shell richiedono quindi la configurazione completa. core/config.py legge l'ambiente all'import e non espone più load_settings(): riavviare il processo dopo cambiamenti alle variabili.
+
+main.py configura i mapper, costruisce app/CORS e legge config.LOG_LEVEL/config.ALLOWED_ORIGINS con istruzioni in sequenza, senza oggetti Settings o impostazioni in app.state. L'assegnazione ridondante app.state.db_engine e il relativo import sono stati rimossi su conferma del proprietario: get_db usa direttamente l'engine definito in db/session.py. Rimosso il lifespan con asynccontextmanager/thread pool. L'engine dura quanto il processo: non è prevista la pulizia esplicita del pool alla chiusura della sola app mantenendo vivo Python. La terminazione del processo chiude le connessioni; nei comandi manuali resta disponibile engine.dispose(). La chiusura delle Session rimane obbligatoria. Nessuna creazione automatica di tabelle. Avvio HTTP e disponibilità DB restano verifiche distinte.
+
+Le relazioni verso lo storico lasciano applicare RESTRICT al database senza cancellazioni o azzeramenti automatici delle FK. Soltanto Activity.student_links e Document.student_links usano delete-orphan e la cascata DB delle rispettive associazioni. ActivityStudent.activity scrive activity_id/session_id; participation è viewonly e legge session_id/student_id insieme, evitando due relazioni che scrivano session_id. Non vengono soppressi avvisi di sovrapposizione delle FK.
+
 ## 7. Transazioni e concorrenza
 
 Il servizio che implementa il caso d'uso possiede l'unica transazione di scrittura: comincia prima dei controlli basati sul database, fa flush quando servono ID/vincoli, effettua commit prima di dichiarare successo, e rollback in caso di errore. Le funzioni ausiliarie non fanno commit. Una dipendenza che chiude la Session non deve effettuare il commit dopo che è già stata preparata/inviata la risposta HTTP.
@@ -234,19 +248,20 @@ Setup del passo 2: database be_arkemis di proprietà amministrativa di stefa; ru
 
 Lavoro previsto dentro WSL Ubuntu nella cartella del progetto, già configurato dal proprietario per venv. Non mescolare la virtualenv Windows con quella Linux. Si usa il server PostgreSQL già presente e un database del progetto con dati fittizi; niente container o database dedicato ai test.
 
-| Impostazione | Scopo / valore iniziale |
+| Impostazione | Origine e valore |
 |---|---|
-| APP_ENV | development o production |
-| DATABASE_URL | PostgreSQL con driver psycopg; segreto, nessun default di produzione |
-| JWT_ACCESS_SECRET / JWT_REFRESH_SECRET | Segreti distinti, generati al setup, mai committati |
-| JWT_ISSUER | Identifica questo backend |
-| ACCESS_TOKEN_TTL_MINUTES | 60 |
-| REFRESH_TOKEN_TTL_DAYS | 7, scadenza assoluta configurabile |
-| ALLOWED_ORIGINS | Allowlist esatta per CORS e controlli Origin |
-| COOKIE_SECURE | true in produzione; false consentito solo nello sviluppo HTTP locale |
-| STORAGE_ROOT | Percorso privato persistente dei PDF |
-| MAX_PDF_BYTES | 10000000 |
-| LOG_LEVEL | INFO come base |
+| DATABASE_URL | Ambiente, obbligatoria; PostgreSQL con driver psycopg, nessuna credenziale predefinita |
+| JWT_ACCESS_SECRET / JWT_REFRESH_SECRET | Ambiente, obbligatori; segreti distinti generati al setup, mai committati |
+| JWT_ISSUER | Costante nel codice: be-arkemis |
+| ACCESS_TOKEN_TTL_MINUTES | Costante nel codice: 60 |
+| REFRESH_TOKEN_TTL_DAYS | Costante nel codice: 7, scadenza assoluta dal login |
+| ALLOWED_ORIGINS | Ambiente, obbligatoria; lista esplicita separata da virgole per CORS e futuri controlli Origin |
+| COOKIE_SECURE | Ambiente, default true; false solo per lo sviluppo HTTP locale |
+| STORAGE_ROOT | Ambiente, obbligatoria; percorso assoluto privato persistente dei PDF |
+| MAX_PDF_BYTES | Costante nel codice: 10000000 |
+| LOG_LEVEL | Costante nel codice: INFO |
+
+APP_ENV e gli override d'ambiente delle cinque costanti non vengono più letti. Il cookie refresh HttpOnly rimane nel contratto: la proposta intermedia di refresh nel JSON e CORS wildcard è stata scartata. CORS mantiene allow_credentials=True e le origini esplicite configurate; nessuna emissione di cookie o autenticazione è implementata dalla sola configurazione.
 
 Algoritmo JWT proposto HS256 fissato dal codice/configurazione fidata, mai scelto dal token. Audience distinte access/refresh. Segreti casuali di almeno 32 byte. Durata cookie e controllo token rispettano 04-api.md. Il backend deve fallire all'avvio se mancano segreti o configurazioni indispensabili; nessuna chiave demo usata automaticamente in produzione.
 
@@ -334,7 +349,7 @@ Per i documenti verificare anche classificazione/upload contro disattivazione o 
 
 ## 13. Ordine di realizzazione approvato
 
-Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun passo il 25 novembre 2026. Il piano sostituisce l'ordine precedente. La conferma del 25 novembre riguardava la pianificazione. Il 27 novembre sono stati autorizzati e completati i passi 1 e 2; ogni passo successivo richiede una nuova conferma. Tutti i blocchi funzionali sotto indicati riguardano P0; filtri e rotte P1 restano rinviati.
+Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun passo il 25 novembre 2026. Il piano sostituisce l'ordine precedente. La conferma del 25 novembre riguardava la pianificazione. Il 27 novembre sono stati autorizzati e completati i passi 1–3; ogni passo successivo richiede una nuova conferma. Tutti i blocchi funzionali sotto indicati riguardano P0; filtri e rotte P1 restano rinviati.
 
 | Passo | Contenuto | Risultato osservabile e motivo dell'ordine |
 |---|---|---|
@@ -353,7 +368,7 @@ Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun pass
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
 
-Prima si spiega l'obiettivo e il ruolo dei file, poi si implementa soltanto il blocco autorizzato, infine si controlla il risultato e si aggiornano i documenti. I passi con API hanno verifiche manuali Postman durante il lavoro, non soltanto alla fine. I primi passi si verificano tramite avvio dell'app, ispezione PostgreSQL e letture dei modelli: non si aggiungono endpoint provvisori che espongano il database soltanto per verificarli.
+Prima si spiega l'obiettivo e il ruolo dei file, poi si implementa soltanto il blocco autorizzato, infine si controlla il risultato e si aggiornano i documenti. Preferenza esplicita del 28 novembre 2026: procedere file per file, mostrare prima il codice proposto con spiegazioni adatte al livello del proprietario e modificarlo soltanto dopo la sua approvazione. Privilegiare strutture semplici e familiari; discutere i comportamenti che cambiano. I passi con API hanno verifiche manuali Postman durante il lavoro, non soltanto alla fine. I primi passi si verificano tramite avvio dell'app, ispezione PostgreSQL e letture dei modelli: non si aggiungono endpoint provvisori che espongano il database soltanto per verificarli.
 
 Non si creano anticipatamente tutti i router/schemi/servizi vuoti: vengono aggiunti con il rispettivo modulo. Al passo 3 i modelli completi sono utili a risolvere tutte le relazioni e a interrogare appuntamenti/attività durante i controlli dei moduli precedenti alla loro API. Dati demo con attività già svolte possono verificare la non eliminabilità delle voci di catalogo prima del passo 8.
 
@@ -373,4 +388,4 @@ Il piano non assegna tempi stimati senza conoscere la scadenza e la velocità di
 8. Appuntamenti scheduled con fine ancora futura, compresi quelli in corso, impediscono archiviazione/disattivazione. Durata 15–480 minuti, 20 partecipanti, 5.000 caratteri per descrizione e 100 ragazzi per singolo caricamento PDF.
 9. Documenti direttamente associati ai ragazzi, con una materia facoltativa condivisa da tutti gli associati. Raggruppamento virtuale per materia o «Senza materia», senza cartelle né relazioni con sessioni. Materie già usate anche solo in documenti non eliminabili; sostituzione PDF conserva classificazione e collegamenti.
 
-Piano e metodo della sezione 13 sono approvati: non è necessario richiederne nuovamente la conferma. I passi 1 e 2 sono stati autorizzati e implementati; risultati delle verifiche e stato corrente sono in [05-stato-lavori.md](05-stato-lavori.md), istruzioni di avvio nel README. Python 3.12/PostgreSQL 16 esistenti sono la baseline approvata. Il prossimo passo è il 3 (collegamento e modelli SQLAlchemy), non autorizzato. SQL e database demo sono presenti; nessun modello ORM o modulo di dominio è stato creato. Il proprietario ha confermato il 27 novembre 2026 di aver impostato la password locale di be_arkemis_app. I permessi sono stati verificati tramite SET ROLE; configurazione DATABASE_URL e verifica della connessione applicativa restano al passo 3.
+Piano e metodo della sezione 13 sono approvati: non richiederne nuovamente la conferma. I passi 1–3 sono autorizzati e completati; risultati e limiti delle verifiche sono in [05-stato-lavori.md](05-stato-lavori.md), comandi nel README. Python 3.12/PostgreSQL 16 esistenti restano la baseline. Sono presenti SQL/demo, engine condiviso, get_db() con Session diretta e tutti i modelli ORM. Il 28 novembre 2026 è stata applicata la semplificazione approvata di base.py/session.py/main.py; il 30 novembre è stata completata anche la configurazione approvata con variabili di modulo, origini nell'ambiente e COOKIE_SECURE. Non resta una revisione di config.py in sospeso. Il proprietario ha confermato login TCP con password e lettura ORM tramite be_arkemis_app; l'assistente ha verificato mapping, relazioni e transazioni tramite SET LOCAL ROLE. Il passo 4 (autenticazione e autorizzazione) richiede nuova conferma. Nessun router, schema o servizio di dominio è stato anticipato.
