@@ -232,7 +232,7 @@ Per ActivityStudent, assegnare `activity` e `student_id`: la relazione con Activ
 
 Il 30 novembre 2026 è stato approvato un traguardo ridotto per il passo 4: login, access JWT valido al massimo 60 minuti, profilo e logout Bearer con revoca nel database. Dopo 60 minuti occorre rifare il login. Restano necessari controllo di utente attivo, versione token, sessione e ruolo. Non sono ancora presenti rotte auth.
 
-Il blocco 1 è completato: LoginRequest e TokenRead in app/schemas/auth.py, UserRead in app/schemas/user.py e gestore 422 generico in app/api/error_handlers.py registrato in main.py. Restano tre blocchi, con proposta e approvazione prima delle modifiche: (2) identità e permessi; (3) logica login/profilo/logout; (4) rotte, collegamento e verifica Postman.
+Il blocco 1 è completato: LoginRequest e TokenRead in app/schemas/auth.py, UserRead in app/schemas/user.py e gestore 422 generico in app/api/error_handlers.py registrato in main.py. È completato anche il blocco 2: get_current_user, require_educator e require_pedagogist in app/api/dependencies.py, verificati direttamente con token temporanei e prove PostgreSQL annullate. La dipendenza usa una propria Session breve con db.get su User/AuthSession e restituisce un dizionario; get_db resta dedicato al caso d'uso. Restano due blocchi, con proposta e approvazione prima delle modifiche: (3) logica login/profilo/logout; (4) rotte, collegamento e verifica Postman.
 
 Refresh rotante, cookie e relativi controlli Origin/Referer, cambio password personale e formato uniforme degli errori sono rinviati. Il cambio password va ripreso prima dell'uso reale con gli operatori. Questo primo traguardo non completa il perimetro originario del passo 4.
 

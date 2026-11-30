@@ -129,7 +129,7 @@ TokenRead: access_token (stringa), token_type (letterale bearer), expires_in (se
 
 Access JWT valido al massimo 60 minuti, con scadenza limitata da expires_at della sessione tecnica. Il login crea una sessione auth_sessions con durata di 60 minuti nel traguardo essenziale; non viene rinnovata. Scaduto il token, il client richiede un nuovo login. Nessun refresh o retry automatico.
 
-Sono già implementate create_access_token e decode_access_token in core/security.py con PyJWT, HS256 e JWT_ACCESS_SECRET. Claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp. Algoritmo atteso fissato nel codice, mai scelto dal token. La presenza dei claim non ne valida tutti i formati applicativi: questi controlli e quelli sul database restano alla futura dipendenza.
+Sono già implementate create_access_token e decode_access_token in core/security.py con PyJWT, HS256 e JWT_ACCESS_SECRET. Claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp. Algoritmo atteso fissato nel codice, mai scelto dal token. La dipendenza get_current_user è ora implementata in api/dependencies.py: valida gli identificativi e token_version e legge User/AuthSession per verificare gli stati correnti. Sono presenti require_educator e require_pedagogist. Verifiche dirette riuscite; queste dipendenze non sono ancora collegate a rotte.
 
 Ogni richiesta protetta verifica firma, finalità, scadenza, formato degli identificativi e della versione, utente attivo, token_version corrente, appartenenza e validità della sessione. Errori di autenticazione restituiscono un 401 generico con WWW-Authenticate: Bearer; ruolo insufficiente restituisce 403. Non è richiesta per ora la distinzione tramite codici applicativi tra token scaduto e revocato, poiché non esiste rinnovo automatico.
 
@@ -398,7 +398,7 @@ Nel futuro flusso con refresh, token/token_version/sessione di autenticazione no
 
 ## Stato della Fase 4
 
-Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e il blocco 1 essenziale (schemi login/token/profilo e gestore 422 generico registrato), ma nessuna rotta auth. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
+Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e i blocchi essenziali 1 (schemi/gestore 422) e 2 (dipendenze identità/ruoli), ma nessuna rotta auth. Logica dei servizi e integrazione HTTP restano ai blocchi 3–4. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
 
 
 
