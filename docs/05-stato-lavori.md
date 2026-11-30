@@ -4,7 +4,7 @@ Aggiornato: **30 novembre 2026**. Questo file permette di riprendere in una nuov
 
 ## Punto esatto di ripresa
 
-**Fase 4 — implementazione incrementale, sezione 13 dell'architettura. Passi 1, 2 e 3 completati e verificati.** Ultimo passo concluso: **3, collegamento e modelli SQLAlchemy**. Semplificazioni approvate concluse: db/base.py, db/session.py e main.py il 28 novembre; core/config.py e relativi import/documentazione il 30 novembre. Nessuna revisione di configurazione in sospeso. **Passo 4 avviato limitatamente alle funzioni password, create_access_token e decode_access_token approvate in core/security.py, ora implementate e verificate. Punto di ripresa: presentare la proposta per la dipendenza di autenticazione e i controlli sul database, attendendo approvazione prima delle modifiche.** Spiegare un passo o aggiornare questo file non equivale ad autorizzarlo.
+**Fase 4 — implementazione incrementale, sezione 13 dell'architettura. Passi 1, 2 e 3 completati e verificati.** Ultimo passo concluso: **3, collegamento e modelli SQLAlchemy**. Semplificazioni approvate concluse: db/base.py, db/session.py e main.py il 28 novembre; core/config.py e relativi import/documentazione il 30 novembre. Nessuna revisione di configurazione in sospeso. **Passo 4 avviato limitatamente alle funzioni approvate in core/security.py e alla classe AppError in core/errors.py, ora implementate e verificate. Punto di ripresa: presentare la proposta per gli schemi delle risposte di errore, attendendo approvazione prima delle modifiche.** Spiegare un passo o aggiornare questo file non equivale ad autorizzarlo.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -49,7 +49,7 @@ Le specifiche 01–04 sono autorevoli. Quanto progettato non va dato per impleme
 | 2 — SQL e demo | sql/init.sql: 12 tabelle, vincoli/indici, btree_gist e demo Argon2; eseguito in una transazione su be_arkemis; ruolo be_arkemis_app con accesso ai dati senza privilegi amministrativi |
 | 3 — Collegamento e ORM | app/db/base.py e session.py; 12 modelli tipizzati in 8 moduli app/models più registro __init__; main.py semplificato senza lifespan; engine diretto e get_db con Session; README e specifiche aggiornati |
 
-**Implementato del passo 4:** hash_password e verify_password con pwdlib/Argon2 e create_access_token/decode_access_token con PyJWT/HS256, tutte in app/core/security.py. Nessun collegamento a rotte o servizi ancora presente.
+**Implementato del passo 4:** hash_password e verify_password con pwdlib/Argon2 e create_access_token/decode_access_token con PyJWT/HS256, tutte in app/core/security.py; classe AppError in app/core/errors.py con code, message e details. Nessun collegamento a rotte o servizi ancora presente.
 
 **Solo progettato:** validazione dei claim applicativi e controlli sul database, creazione/verifica refresh e flussi di autenticazione, dipendenze di identità/permessi, router/schemi/servizi, controlli applicativi di permessi/concorrenza/versioni, gestione PDF. La dipendenza get_db è presente ma non ancora usata da rotte di dominio. OpenAPI ha ancora paths vuoto. Il modello AuthSession non implementa il login.
 
@@ -129,11 +129,17 @@ Verifica manuale temporanea nella virtualenv: token emesso da create_access_toke
 
 Limiti approvati: require verifica la presenza, non il formato dei claim applicativi. Validazione di ID/UUID/token_version, utente attivo, versione corrente, appartenenza e stato della sessione restano alla dipendenza di autenticazione. Non tradurre automaticamente ExpiredSignatureError in access_token_expired prima di aver distinto revoche e altri stati invalidi secondo il contratto API. Questa funzione da sola non autentica una richiesta.
 
+## Errore applicativo comune — 30 novembre 2026
+
+Creato app/core/errors.py con la sola classe AppError approvata: code, message, details facoltativi con lista vuota per default. Verifica manuale temporanea nella virtualenv: sollevamento/cattura, messaggio, dettagli espliciti e indipendenza delle liste predefinite riusciti. Nessun accesso al database, configurazione richiesta, nuova dipendenza o file di test. Schemi e traduzione degli errori in HTTP non ancora implementati.
+
+Sequenza proposta per completare il passo 4: errore comune (concluso), schemi errori, gestori HTTP, dipendenza di autenticazione/ruoli, JWT refresh, schemi auth/profilo, servizio login/profilo, servizio refresh/logout, servizio cambio password, rotte/cookie/Origin e collegamento all'app; infine verifica Postman. Restano circa 9 proposte, da approvare singolarmente; i blocchi lunghi potranno essere divisi. La sequenza non autorizza l'implementazione dei blocchi successivi.
+
 ## Problemi e prossimo passo
 
 Nessun blocco aperto della semplificazione approvata; nessun cambiamento allo schema o al trasporto dei token. Costanti e modalità di configurazione aggiornate nei documenti 01–04 e nel README. La nuova organizzazione tecnica e il ciclo di vita del pool sono documentati in 02-architettura-tecnica.md. Configurare le variabili nella shell di avvio seguendo il README; non copiare segreti in chat o nei file versionati.
 
-**Prossimo: proposta per dipendenza di autenticazione e controlli sul database, da mostrare prima di qualsiasi modifica.** Sono state approvate e implementate soltanto le due funzioni password, create_access_token e decode_access_token; nessuna autorizzazione generale ai restanti file del passo 4. Il proprietario richiede il minimo indispensabile e codice il più semplice possibile, procedendo per piccole proposte approvate. Non ripetere gli interventi già conclusi. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
+**Prossimo: proposta per gli schemi delle risposte di errore in app/schemas/common.py, da mostrare prima di qualsiasi modifica.** Sono state approvate e implementate soltanto le due funzioni password, create_access_token, decode_access_token e AppError; nessuna autorizzazione generale ai restanti file del passo 4. Il proprietario richiede il minimo indispensabile e codice il più semplice possibile, procedendo per piccole proposte approvate. Non ripetere gli interventi già conclusi. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
 
 ## Versionamento riservato al proprietario
 
