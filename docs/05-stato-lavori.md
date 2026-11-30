@@ -8,6 +8,8 @@ Aggiornato: **30 novembre 2026**. Questo file permette di riprendere in una nuov
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
+**Intervento aggiuntivo autorizzato e completato il 30 novembre: avvio con CLI FastAPI.** Disponibili `fastapi dev app/main.py` e `fastapi run app/main.py --host 127.0.0.1 --port 8000`, dalla radice del progetto con virtualenv attiva e variabili esportate. Non autorizza il passo 4.
+
 ## Contesto e riferimenti autorevoli
 
 Backend REST MVP/P0 per un solo studio pedagogico: ragazzi, appuntamenti, presenze, attività e PDF; educatori e pedagogisti con permessi distinti. Frontend React e P1 rinviati.
@@ -34,10 +36,10 @@ Le specifiche 01–04 sono autorevoli. Quanto progettato non va dato per impleme
 ## Stack e vincoli confermati
 
 - Baseline Python 3.12/PostgreSQL 16 esistenti, approvata il 27 novembre 2026 in sostituzione della proposta 3.13/17.
-- FastAPI/Uvicorn, SQLAlchemy 2.0 e psycopg sincroni, Pydantic 2; venv/pip, dipendenze bloccate in requirements.txt. PyJWT, pwdlib[argon2], email-validator, python-multipart e pypdf già installati.
+- FastAPI/Uvicorn con fastapi-cli 0.0.34, SQLAlchemy 2.0 e psycopg sincroni, Pydantic 2; venv/pip, dipendenze bloccate in requirements.txt. PyJWT, pwdlib[argon2], email-validator, python-multipart e pypdf già installati.
 - Configurazione os.environ; nessun caricamento automatico .env. Schemas e services confermati, da creare quando servono.
 - PostgreSQL esistente, SQL iniziale con dati fittizi, nessuna creazione automatica di schema/account all'avvio.
-- Esclusi Docker, Alembic/migrazioni, uv, Ruff, suite/tests/pytest/httpx, pydantic-settings/python-dotenv e scripts. Non anticipare moduli vuoti, frontend o P1.
+- Esclusi Docker, Alembic/migrazioni, uv, Ruff, suite/tests/pytest/httpx, pydantic-settings e scripts. python-dotenv è ora presente soltanto come dipendenza indiretta di uvicorn[standard], richiesta dalla CLI autorizzata; nessun caricamento .env introdotto. Non anticipare moduli vuoti, frontend o P1.
 
 ## Implementato
 
@@ -99,14 +101,24 @@ Uvicorn avviato/arrestato: docs/redoc/openapi 200 e paths vuoto. Preflight CORS 
 
 **Non verificati cookie reali, login, refresh o CSRF: non sono ancora implementati.** Le verifiche del 27/28 novembre documentano le versioni precedenti, compresi Settings e lifespan ora rimossi.
 
+## Avvio CLI FastAPI — 30 novembre 2026
+
+Installati fastapi-cli 0.0.34 e 13 dipendenze indirette nella .venv WSL, registrando tutte le versioni in requirements.txt. Versioni preesistenti conservate; nessun FastAPI Cloud installato. pip check riuscito e corrispondenza di tutti i pin con l'ambiente verificata. Il file requirements contiene extras: per l'installazione si usa `-r requirements.txt`, non `-c requirements.txt` (pip rifiuta extras nei constraints).
+
+main.py filtra tutti i record del logger uvicorn.access. La sola proprietà disabled=True, inizialmente proposta, veniva annullata dalla riconfigurazione di fastapi run: la prova ha rilevato il problema e il filtro lo risolve per entrambi i comandi. README e architettura aggiornati con avvio dev/run e configurazione invariata via os.environ.
+
+Verificati con processi temporanei su porte locali libere: avvio/arresto puliti di fastapi run, fastapi dev e Uvicorn diretto; HTTP 200 per docs/redoc/openapi, paths vuoto; assenza di access log anche per una richiesta con query di controllo; reload effettivo di dev dopo modifica del timestamp di main.py. L'assenza di JWT_ACCESS_SECRET impedisce correttamente l'avvio CLI. Tutti i processi sono stati arrestati. Prove con variabili temporanee e URL DB inutilizzabile: nessun collegamento o modifica al database, nessuna prova di autenticazione, nessuna suite o endpoint aggiunto.
+
 ## Problemi e prossimo passo
 
 Nessun blocco aperto della semplificazione approvata; nessun cambiamento allo schema o al trasporto dei token. Costanti e modalità di configurazione aggiornate nei documenti 01–04 e nel README. La nuova organizzazione tecnica e il ciclo di vita del pool sono documentati in 02-architettura-tecnica.md. Configurare le variabili nella shell di avvio seguendo il README; non copiare segreti in chat o nei file versionati.
 
-**Prossimo: passo 4 — autenticazione e autorizzazione, in attesa di conferma.** Non ripetere la semplificazione di configurazione/base già approvata e conclusa. L'approvazione del 30 novembre riguardava questa semplificazione, non l'implementazione dell'autenticazione. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
+**Prossimo: passo 4 — autenticazione e autorizzazione, in attesa di conferma.** Non ripetere la semplificazione di configurazione/base o l'integrazione CLI già concluse. Le autorizzazioni del 30 novembre riguardavano questi interventi, non l'implementazione dell'autenticazione. Leggere le sezioni auth di 01–04 e verificare il codice. Ambito previsto: login, access JWT 60 minuti, refresh rotante, logout, profilo, cambio password, dipendenze E/P ed errori comuni. Seguire la separazione approvata fra Session breve di autenticazione e Session pulita del caso d'uso, con commit prima delle risposte. Non iniziare account/ragazzi del passo 5.
 
 ## Versionamento riservato al proprietario
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
 
 Alla ripresa del 30 novembre erano ancora presenti le modifiche non versionate del passo 3 e delle semplificazioni precedenti (app/db e app/models non tracciate); sono state preservate. L'assistente ha applicato soltanto la semplificazione approvata e aggiornato la documentazione, senza staging/commit/push. Verificare nuovamente lo stato in lettura nelle riprese.
+
+All'inizio del successivo intervento CLI, git status risultava pulito. L'intervento modifica soltanto app/main.py, requirements.txt, README.md, docs/02-architettura-tecnica.md e questo file, oltre ai pacchetti installati nella .venv. Nessuna operazione di versionamento eseguita dall'assistente.

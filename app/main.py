@@ -10,6 +10,8 @@ from app.core import config
 
 # Configure application logs.
 logging.basicConfig(level=config.LOG_LEVEL)
+# Keep request URLs out of logs, even when the CLI reconfigures logging.
+logging.getLogger("uvicorn.access").addFilter(lambda record: False)
 
 
 # Check the relationships between the imported models.

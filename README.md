@@ -66,19 +66,35 @@ CORS usa credenziali e origini esplicite, ammette gli header di versione previst
 
 ## Avvio e verifica manuale
 
-Dopo attivazione e configurazione, nella stessa shell:
+Dopo attivazione della virtualenv e configurazione delle variabili, nella stessa shell WSL e dalla cartella del progetto, avviare in sviluppo:
+
+```bash
+fastapi dev app/main.py
+```
+
+Il comando usa 127.0.0.1:8000 e riavvia automaticamente il server quando salvi il codice. Per avviare senza riavvio automatico:
+
+```bash
+fastapi run app/main.py --host 127.0.0.1 --port 8000
+```
+
+`fastapi-cli` riconosce l'oggetto `app` in `app/main.py` e avvia Uvicorn. Il percorso parte dalla radice del progetto; non spostare main.py. In `run` specifichiamo 127.0.0.1 per mantenere l'ascolto locale. La CLI non sostituisce gli export della sezione precedente. Ctrl+C arresta il server.
+
+La CLI e le sue dipendenze sono incluse e bloccate in requirements.txt: per installarle in una nuova virtualenv basta `python -m pip install -r requirements.txt`. Le dipendenze standard di Uvicorn includono anche python-dotenv, presente solo indirettamente: non viene usato per caricare .env. Non sono installati strumenti FastAPI Cloud.
+
+Un filtro in main.py scarta gli access log di Uvicorn, evitando la registrazione di URL/query anche quando la CLI riconfigura il logging. Restano i messaggi di avvio, arresto ed errore. Rimane disponibile anche l'avvio diretto:
 
 ```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log --log-level info
 ```
 
-Uvicorn è il server che esegue l'app FastAPI. `--reload` riavvia il server quando salvi codice: serve allo sviluppo. Gli access log sono disabilitati per non registrare URL/query con futuri dati personali. Ctrl+C arresta il server.
+Riferimento: [CLI FastAPI](https://fastapi.tiangolo.com/fastapi-cli/).
 
 1. Aprire [Swagger](http://127.0.0.1:8000/docs): titolo Arkemis API, nessuna operazione ancora.
 2. Aprire [OpenAPI JSON](http://127.0.0.1:8000/openapi.json): risposta 200, `paths: {}`.
 3. Aprire [ReDoc](http://127.0.0.1:8000/redoc), disponibile tramite FastAPI.
 4. `GET /` e `GET /api/v1/students` restituiscono 404: non sono state aggiunte rotte provvisorie.
-5. Per un controllo negativo, fermare il server e lanciare `env -u JWT_ACCESS_SECRET python -m uvicorn app.main:app`: avvio rifiutato con il nome della variabile mancante. La variabile della shell originale resta intatta.
+5. Per un controllo negativo, fermare il server e lanciare `env -u JWT_ACCESS_SECRET fastapi run app/main.py --host 127.0.0.1 --port 8000`: avvio rifiutato con il nome della variabile mancante. La variabile della shell originale resta intatta.
 
 Swagger/ReDoc usano risorse web CDN predefinite di FastAPI: il rendering richiede accesso a Internet; OpenAPI JSON è servito localmente. Le verifiche realmente eseguite e i limiti sono in docs/05-stato-lavori.md. Le prove delle future API saranno manuali con Postman.
 

@@ -24,6 +24,7 @@ Baseline approvata il 27 novembre 2026: Python 3.12, PostgreSQL 16, SQLAlchemy 2
 |---|---|---|
 | API | FastAPI | Validazione, dependency injection e OpenAPI integrate |
 | Server | Uvicorn | Esegue l'applicazione ASGI |
+| Comando di avvio | fastapi-cli | Avvia Uvicorn con `fastapi dev app/main.py` in sviluppo o `fastapi run app/main.py --host 127.0.0.1 --port 8000` senza reload |
 | ORM | SQLAlchemy 2.0 | Modelli tipizzati, query esplicite e controllo delle transazioni |
 | Driver | psycopg[binary], serie 3 | Connessione PostgreSQL sincrona; installazione iniziale semplice |
 | Schemi | Pydantic v2 | Contratti Create/Update/Read, tipi e validazione |
@@ -50,7 +51,9 @@ Il proprietario ha escluso pydantic-settings. Semplificazione approvata il 30 no
 
 Restano i controlli di presenza/non vuoto, prefisso postgresql+psycopg://, segreti distinti di almeno 32 byte, COOKIE_SECURE true/false e STORAGE_ROOT assoluto. ALLOWED_ORIGINS viene soltanto divisa sulle virgole e ripulita dagli spazi esterni: niente validazione dettagliata delle origini o controlli incrociati ambiente/HTTPS/cookie. La configurazione deve comunque usare origini esplicite (niente wildcard con credenziali), HTTPS e cookie Secure in produzione; false solo per HTTP locale. Non confondere i controlli eliminati sulla configurazione con i controlli Origin/Referer sulle richieste auth, ancora previsti dal contratto e da implementare al passo 4.
 
-os.environ non carica da solo un file .env. Le variabili saranno impostate nell'ambiente WSL o nella configurazione di avvio scelta e descritte nel README con placeholder. Non si introduce python-dotenv o altro caricatore automaticamente. Pydantic rimane lo strumento per gli schemi API; la configurazione non richiede un nuovo pacchetto.
+os.environ non carica da solo un file .env. Le variabili sono impostate nell'ambiente WSL o nella configurazione di avvio scelta e descritte nel README con placeholder. Con l'aggiunta della CLI FastAPI autorizzata il 30 novembre 2026, python-dotenv è presente come dipendenza indiretta di uvicorn[standard], ma non viene usato per caricare .env. Pydantic rimane lo strumento per gli schemi API; la configurazione dell'app non usa nuovi pacchetti.
+
+La CLI e le sue dipendenze sono bloccate in requirements.txt, senza modificare le versioni preesistenti né installare FastAPI Cloud. Uvicorn resta il server; dev abilita il reload, run lo disabilita per default. Un filtro sul logger uvicorn.access in main.py scarta gli access log anche dopo la riconfigurazione del logging eseguita dalla CLI, preservando l'esclusione di URL/query dai log delle richieste. Non sono necessari un file main.py nella radice o un pyproject.toml.
 
 ## 3. Accesso sincrono al database
 
