@@ -273,6 +273,20 @@ Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (e
 4. Provare ?limit=0, ?limit=101, ?offset=-1, ?is_active=invalid e ?q=Anna con il pedagogista: 422 generico. Anche role e altri parametri non previsti vengono rifiutati.
 5. Senza Bearer o con token malformato: 401. Al termine effettuare il logout delle sessioni usate.
 
+### Cataloghi materie e tipologie — verifica Postman
+
+Disponibili GET /api/v1/subjects e GET /api/v1/activity-types, per educatori e pedagogisti autenticati. Prove HTTP dell'assistente riuscite; il proprietario ha confermato tutti i sette gruppi di prove Postman sotto riportati su entrambe le rotte. Riavviare il server se necessario e controllare che /docs mostri entrambe le GET sotto catalogs. Non sono ancora implementate le scritture dei cataloghi.
+
+Usare base_url=http://127.0.0.1:8000/api/v1. Fare login con gli account demo attivi già usati e impostare Authorization → Bearer Token. Tutte le GET sono senza body e senza X-Expected-Version. Ripetere i gruppi seguenti su subjects e activity-types.
+
+1. **Lista predefinita:** GET {{base_url}}/subjects (poi activity-types). Atteso 200, items/total/limit/offset, limit=20 e offset=0, sole voci attive, ordine name/id. Ogni voce contiene id, name, is_active, first_used_at, can_delete, created_at, updated_at, version.
+2. **Stati:** ?state=active, ?state=inactive e ?state=all. Atteso 200; i totali active + inactive coincidono con all. Le voci inattive non compaiono nella lista predefinita. Con i dati demo invariati Geografia e Ripasso sono inattive; non presumere ID fissi.
+3. **Paginazione:** ?state=all&limit=1&offset=0 e poi offset=1. Una voce per pagina se disponibile, ID diversi, stesso total. Con offset maggiore del totale: items vuoto e total conservato. Provare anche ?state=inactive&limit=1&offset=0.
+4. **Eliminabilità:** sulle liste state=all, first_used_at valorizzato implica can_delete=false. Una voce mai usata e senza riferimenti ha can_delete=true, anche se inattiva. Per le materie contano attività e documenti; per le tipologie soltanto attività. can_delete è indicativo: nessuna DELETE è ancora esposta.
+5. **Pedagogista:** ripetere entrambe le GET con il suo token, anche con state=all; atteso 200 con gli stessi dati dell'educatore a parità di filtri e stato del database.
+6. **Parametri invalidi:** provare separatamente ?limit=0, ?limit=101, ?limit=abc, ?offset=-1, ?state=archived, ?q=test e ?is_active=true con token valido. Atteso 422 con {"detail":"I dati inviati non sono validi."}. q non è ancora supportato; il filtro previsto è state.
+7. **Autenticazione:** entrambe le GET senza Authorization (No Auth) e con Bearer errato danno 401 e header WWW-Authenticate: Bearer. Effettuare POST {{base_url}}/auth/logout con ogni token valido usato: atteso 204; riutilizzare quel token sulle due GET dà 401. Le sessioni Postman restano nel database revocate.
+
 ## Versionamento
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
