@@ -1,8 +1,10 @@
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.errors import AppError
-from app.models import AuthSession, Student, User
+from app.models import Appointment, AppointmentStudent, AuthSession, Student, User
 from app.schemas.common import Page
 from app.schemas.student import StudentCreate, StudentListParams, StudentRead
 from app.schemas.user import EducatorRead
@@ -23,6 +25,52 @@ def _student_read(student: Student, educator: User) -> StudentRead:
         updated_at=student.updated_at,
         version=student.version,
     )
+
+
+def check_assigned_educator(educator: User | None) -> None:
+    if educator is None:
+        raise AppError(
+            "not_found",
+            "Educatore non trovato.",
+        )
+
+    if educator.role != "educator":
+        raise AppError(
+            "invalid_educator",
+            "L'account selezionato non è un educatore.",
+        )
+
+    if not educator.is_active:
+        raise AppError(
+            "inactive_resource",
+            "L'educatore selezionato non è attivo.",
+        )
+
+
+def check_student_can_be_archived(
+    db: Session,
+    student_id: int,
+    now: datetime,
+) -> None:
+    pending_appointment = db.scalar(
+        select(Appointment.id)
+        .join(
+            AppointmentStudent,
+            AppointmentStudent.appointment_id == Appointment.id,
+        )
+        .where(
+            AppointmentStudent.student_id == student_id,
+            Appointment.status == "scheduled",
+            Appointment.ends_at > now,
+        )
+        .limit(1)
+    )
+
+    if pending_appointment is not None:
+        raise AppError(
+            "pending_appointments",
+            "Il ragazzo ha appuntamenti futuri o in corso.",
+        )
 
 
 def create_student(
@@ -57,24 +105,7 @@ def create_student(
             )
 
         educator = users[data.educator_id]
-
-        if educator is None:
-            raise AppError(
-                "not_found",
-                "Educatore non trovato.",
-            )
-
-        if educator.role != "educator":
-            raise AppError(
-                "invalid_educator",
-                "L'account selezionato non è un educatore.",
-            )
-
-        if not educator.is_active:
-            raise AppError(
-                "inactive_resource",
-                "L'educatore selezionato non è attivo.",
-            )
+        check_assigned_educator(educator)
 
         student = Student(
             first_name=data.first_name,
