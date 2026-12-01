@@ -1,6 +1,9 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
+# Load env file
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 def required(name):
     value = os.environ.get(name, "")
