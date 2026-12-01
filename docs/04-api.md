@@ -1,5 +1,13 @@
 # API REST: contratti e priorità
 
+## Perimetro MVP aggiornato — 1 dicembre 2026
+
+Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+
+Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+
+Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+
 Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; rotte login/profilo/logout implementate e verificate via HTTP, prova nell’interfaccia Postman ancora da eseguire.
 
 Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI), 2 (SQL iniziale e dati fittizi) e 3 (collegamento e modelli SQLAlchemy). Le tre rotte auth essenziali sono implementate; le altre rotte restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
@@ -152,8 +160,8 @@ Nessuna di queste funzioni è autorizzata all'implementazione automatica dal sol
 |---|---|---|---|
 | P0 | GET /users | P | Filtri → 200 Page[UserRead] |
 | P0 | POST /users | P | EducatorCreate → 201 UserRead |
-| P0 | PATCH /users/{user_id} | P | EducatorUpdate → 200 UserRead |
-| P0 | PUT /users/{user_id}/password | P | PasswordReset → 204 |
+| Fuori MVP | PATCH /users/{user_id} | P | EducatorUpdate → 200 UserRead |
+| Fuori MVP | PUT /users/{user_id}/password | P | PasswordReset → 204 |
 | P0 | GET /educators | E/P | Filtri → 200 Page[EducatorRead] |
 | P1 | GET /users/{user_id} | P | — → 200 UserRead |
 
@@ -301,19 +309,19 @@ Storico ragazzo: GET /activities?student_id=12. Attività incontro: GET /activit
 
 Eliminazione rimuove solo attività e associazioni, non sessione o cataloghi. Aggiorna autore/data/versione dell'appuntamento, senza conservare il contenuto eliminato; risposta 204 con X-Appointment-Version. Errori: 404 risorse inesistenti; 409 versione superata, ragazzo non presente/non appartenente all'incontro o catalogo non selezionabile; 422 body/header non valido. I filtri temporali P1, quando implementati, useranno starts_at dell'appuntamento, anche rettificato, e non created_at dell'attività.
 
-## Documenti — P0 salvo dettaglio metadati singolo
+## Documenti — interamente fuori MVP, progetto futuro
 
 | Priorità | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|---|
-| P0 | GET /documents | E/P | Filtri → 200 Page[DocumentRead] |
-| P0 | POST /documents | E | Multipart → 201 DocumentRead |
-| P0 | PATCH /documents/{document_id} | E | DocumentUpdate → 200 DocumentRead |
-| P0 | GET /documents/{document_id}/file | E/P | disposition → 200 PDF |
-| P0 | PUT /documents/{document_id}/file | E | Multipart nuovo file → 200 DocumentRead |
-| P0 | PUT /documents/{document_id}/students/{student_id} | E | — → 204 |
-| P0 | DELETE /documents/{document_id}/students/{student_id} | E | — → 204 |
-| P0 | DELETE /documents/{document_id} | E | — → 204 |
-| P1 | GET /documents/{document_id} | E/P | — → 200 DocumentRead |
+| Fuori MVP | GET /documents | E/P | Filtri → 200 Page[DocumentRead] |
+| Fuori MVP | POST /documents | E | Multipart → 201 DocumentRead |
+| Fuori MVP | PATCH /documents/{document_id} | E | DocumentUpdate → 200 DocumentRead |
+| Fuori MVP | GET /documents/{document_id}/file | E/P | disposition → 200 PDF |
+| Fuori MVP | PUT /documents/{document_id}/file | E | Multipart nuovo file → 200 DocumentRead |
+| Fuori MVP | PUT /documents/{document_id}/students/{student_id} | E | — → 204 |
+| Fuori MVP | DELETE /documents/{document_id}/students/{student_id} | E | — → 204 |
+| Fuori MVP | DELETE /documents/{document_id} | E | — → 204 |
+| Fuori MVP | GET /documents/{document_id} | E/P | — → 200 DocumentRead |
 
 POST: multipart con file obbligatorio, student_ids facoltativo ripetibile e subject_id facoltativo singolo, es. file=<PDF>, student_ids=12, student_ids=18, subject_id=2. I campi numerici multipart sono stringhe decimali convertite e validate come ID positivi; subject_id ripetuto, vuoto o letterale "null" dà 422. Omettere subject_id crea un documento senza materia. Massimo 100 ID distinti di ragazzi nel singolo caricamento; duplicati o limite superato danno 422 senza creare documento/associazioni. Omettere i ragazzi crea un documento non associato, anche se classificato per materia. La materia deve esistere ed essere attiva; il suo primo utilizzo è registrato nello stesso commit del documento. Il rollback annulla anche il primo utilizzo; un esito di commit incerto segue la riconciliazione prevista in 02-architettura-tecnica.md, senza presumere che il documento non sia stato salvato.
 

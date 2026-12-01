@@ -1,10 +1,18 @@
 # Stato dei lavori e istruzioni di ripresa
 
+## Perimetro MVP aggiornato — 1 dicembre 2026
+
+Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+
+Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+
+Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+
 Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
 
 ## Punto esatto di ripresa
 
-**Fase 4 — implementazione incrementale, sezione 13 dell’architettura. Passi 1–3 completati; blocchi 1–4 del traguardo auth essenziale approvati e implementati.** Il proprietario ha approvato il blocco 4 nella forma proposta, mantenendo router intermedio e header. Login, profilo e logout sono collegati all’app e verificati con richieste HTTP reali. **Punto di ripresa: prova manuale nell’interfaccia Postman con le istruzioni README.** Refresh/cookie, cambio password personale e formato uniforme restano rinviati; nessuna autorizzazione automatica al passo 5.
+**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate e StudentRead approvati, implementati e verificati direttamente. Prossimo: proporre il servizio di creazione ragazzi. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -217,7 +225,17 @@ Approvata e aggiunta in app/api/v1/routers/user.py la rotta POST /users, nella v
 
 Verifica temporanea nella virtualenv WSL riuscita: sintassi, import dell'app, OpenAPI POST con 201 e Bearer; chiamate dirette alla funzione con servizio sostituito soltanto in memoria per controllare risposta/header, conversione 401/403/409 e propagazione di AppError inatteso. Nessun accesso DB, lettura .env, nuova libreria o file di test. Non è una verifica HTTP, dei permessi reali o di commit durevole. L'avvio WSL inizialmente negato dal sandbox è riuscito con esecuzione autorizzata fuori sandbox.
 
-**Prossimo: verifica integrata HTTP/Postman di POST /users (201, 401, 403, 409 e 422).** Nessuna autorizzazione automatica alle altre rotte o alle funzioni auth rinviate. Procedere ancora file per file con proposta e approvazione prima delle modifiche.
+Il proprietario ha confermato riusciti tutti gli otto gruppi di prove Postman di POST /users: creazione 201 con campi pubblici, normalizzazione e header X-Resource-Version; email duplicata 409; educatore rifiutato con 403; token assente/errato 401 con header Bearer; otto casi di validazione 422 generica; account salvato una sola volta e account delle richieste rifiutate assente; login/profilo/logout del nuovo educatore; POST con token revocato 401 con header Bearer. Sono esiti riferiti dal proprietario, non nuove prove eseguite dall'assistente. L'account di prova resta nel database e la sua sessione è stata revocata tramite logout. Non è una verifica della concorrenza; la scadenza naturale dopo 60 minuti resta non confermata come già concordato.
+
+**POST /users completato e prove Postman confermate. Area account conclusa per il nuovo MVP. Prossimo intervento: anagrafica ragazzi, a partire dalla proposta di StudentCreate.** PATCH utenti e reset password esclusi insieme all'intera area PDF dalla decisione del proprietario del 1 dicembre 2026. Aggiornati specifiche 01–04, piano e README; nessun codice, database o configurazione modificato. Prima del prossimo intervento rileggere specifiche e codice; procedere ancora file per file con proposta e approvazione prima delle modifiche.
+
+## Anagrafica ragazzi — primo schema approvato
+
+Creato app/schemas/student.py con il solo StudentCreate, identico alla proposta approvata: cinque campi obbligatori, extra forbid, testi con trim e limiti 100/100/150/30, educator_id intero strict positivo entro BIGINT. Verifica diretta temporanea nella virtualenv WSL riuscita: trim, spazi interni conservati, limiti validi e 37 input invalidi rifiutati (testi vuoti/lunghi/tipo errato, ID invalidi inclusi stringhe/float/booleani, campi mancanti e aggiuntivi). Nessun accesso DB, import configurazione, nuova libreria o file di test. Non è una verifica HTTP; controllo di esistenza/ruolo/stato dell'educatore rimane al futuro servizio. Nessuna rotta ragazzi aggiunta.
+
+Approvato e aggiunto StudentRead nello stesso file: campi pubblici del contratto, educator come EducatorRead, is_archived, archived_at nullable, timestamp e version. Nessun from_attributes sullo schema: il futuro servizio costruirà esplicitamente la risposta e calcolerà is_archived da archived_at. Verifica diretta temporanea nella virtualenv WSL riuscita per risposte di ragazzo attivo e archiviato: campi JSON esatti, soli quattro campi pubblici dell'educatore, null e date UTC serializzati correttamente. Nessun accesso DB/configurazione, nuova libreria o file di test. Non è una verifica HTTP o del futuro calcolo nel servizio.
+
+Prossimo: proporre il servizio di creazione ragazzi, poi attendere approvazione prima delle modifiche. Servizio e rotte non ancora implementati.
 
 ## Versionamento riservato al proprietario
 

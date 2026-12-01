@@ -1,5 +1,13 @@
 # Architettura tecnica e piano di implementazione
 
+## Perimetro MVP aggiornato — 1 dicembre 2026
+
+Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+
+Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+
+Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+
 Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 30 novembre 2026 (perimetro auth ridotto approvato; refresh/cookie e cambio password personale rinviati). Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
 
 Questo documento descrive scelte tecniche e struttura prevista. Il 27 novembre 2026 il proprietario ha autorizzato e concluso i passi 1–3: ambiente, app/configurazione, SQL/demo e collegamento/modelli ORM. Le API e i servizi di dominio restano subordinati all'autorizzazione dei rispettivi passi. Le precedenti proposte di Alembic, Docker, uv, Ruff e test automatici sono superate; non fanno parte del progetto.
@@ -274,7 +282,7 @@ CORS consente gli header X-Expected-Version e X-Expected-Appointment-Version ed 
 
 Date UTC nel backend con datetime e zoneinfo della libreria standard; nessuna dipendenza pytz/pendulum o modulo dedicato ai test temporali necessario. I log registrano esiti e identificatori tecnici, non password, token, body contenenti dati personali o contenuto dei PDF.
 
-## 10. PDF e coerenza con PostgreSQL
+## 10. PDF e coerenza con PostgreSQL — fuori MVP, progetto futuro
 
 Per l'MVP: filesystem privato persistente su un solo host. Il servizio di storage ha funzioni piccole; nessun backend S3 anticipato o gerarchia astratta di provider. I percorsi sono sotto STORAGE_ROOT, fuori dalle directory pubblicate come statiche e fuori da Git. storage_key è un nome casuale generato dal server; original_filename è solo metadato ripulito per Content-Disposition, mai un percorso.
 
@@ -360,11 +368,11 @@ Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun pass
 | 2. SQL iniziale e dati fittizi | Preparare sql/init.sql per le 12 tabelle, btree_gist, vincoli, versioni, autori, limiti e INSERT coerenti; account demo dei due ruoli con hash pwdlib | Database inizializzato esplicitamente, ispezionabile da VS Code. L'intero schema è disponibile prima delle API e non richiede migrazioni |
 | 3. Collegamento e modelli SQLAlchemy | Engine, Session, modelli e relazioni corrispondenti alle 12 tabelle; gestione di base delle transazioni | I modelli leggono i dati demo esistenti. SQLAlchemy usa lo schema SQL, non lo ricrea. Le relazioni necessarie ai controlli sono già disponibili |
 | 4. Autenticazione e autorizzazione — primo traguardo essenziale | Login, access JWT 60 minuti, profilo, logout Bearer con revoca, dipendenze E/P ed errori standard FastAPI. Refresh/cookie, cambio password personale e formato ErrorRead rinviati | Postman verifica login, profilo, revoca, scadenza e permessi. I controlli di sicurezza restano necessari; il perimetro originario non è interamente concluso |
-| 5. Account e ragazzi | Gestione educatori e reset password; anagrafiche, assegnazioni, versioni, archiviazione e riattivazione esplicite | Gestione con entrambi i ruoli; controlli su appuntamenti scheduled futuri e in corso, interrogando tabelle e dati del passo 2 |
+| 5. Account essenziali e ragazzi | Elenco e creazione educatori completati; anagrafiche ragazzi, assegnazioni, versioni, archiviazione e riattivazione dei ragazzi | Completare ragazzi con entrambi i ruoli; controlli sugli appuntamenti scheduled futuri e in corso per archiviazione ragazzi |
 | 6. Materie e tipologie | Elenchi, creazione, rinomina, disattivazione/riattivazione, cancellazione solo se mai usate | Materie utilizzabili da attività e documenti, tipologie dalle sole attività; cancellazione controlla entrambe le tabelle per le materie |
 | 7. Agenda | Appuntamenti, partecipanti 1–20, durata 15–480, calendario, conflitti, modifica scheduled, annullamento, eliminazione errori, rettifica storica completed/no_show, versioni e autori | Verifica conflitti e rettifiche anche con attività demo, risorse oggi inattive, fine già trascorsa e blocco archiviazione/disattivazione durante incontri |
 | 8. Esito, sessioni e attività | Presenze complete, correzioni completed/no_show, creazione/rimozione sessione vuota, attività condivise fino a 5.000 caratteri, versioni e tracciabilità | Flusso completo; correzioni dipendono dalle attività del ragazzo. Verificare versione padre, esito persistente dopo rimozione sessione e primo utilizzo cataloghi |
-| 9. Documenti PDF | Upload con massimo 100 associazioni, materia facoltativa, PATCH classificazione, filtri materia/senza materia, limite byte, storage privato, download, sostituzione/eliminazione e versioni | PDF condiviso e classificazione comune ai ragazzi; primo utilizzo materie, rinomina/disattivazione, versione e conservazione di materia/associazioni alla sostituzione verificati |
+| 9. Documenti PDF — escluso dal MVP | Progettazione conservata per il futuro; nessuna implementazione richiesta | Saltare questo passo e passare alla verifica finale del perimetro ridotto |
 | 10. Verifica manuale e consegna MVP | Percorso completo Postman con entrambi i ruoli, coerenza SQL/ORM/API, istruzioni README e documentazione aggiornata | Backend avviabile e dimostrabile; nessuna suite automatica, Docker o migrazione introdotti. P1 solo dopo completamento P0 |
 
 ### Quattro blocchi essenziali approvati — 30 novembre 2026

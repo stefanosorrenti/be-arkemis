@@ -1,5 +1,13 @@
 # Database: modello concettuale e tecnico
 
+## Perimetro MVP aggiornato — 1 dicembre 2026
+
+Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+
+Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+
+Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+
 Stato: modello consolidato, integrato con autenticazione, correzioni storiche, versioni e tracciabilità minima approvate. Ultimo aggiornamento: 30 novembre 2026 (traguardo auth essenziale senza refresh; schema invariato).
 
 Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Il 27 novembre 2026 sono stati completati i passi 1–3 con Python 3.12/PostgreSQL 16: le 12 tabelle sono implementate in sql/init.sql, inizializzate con dati fittizi in be_arkemis e mappate in app/models. Engine e Session sono presenti; API e regole dei servizi restano da implementare. Il traguardo ridotto del passo 4 è approvato; codice da proporre e approvare blocco per blocco. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
