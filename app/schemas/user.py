@@ -1,7 +1,22 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+
+class EducatorCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    first_name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    ]
+    last_name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    ]
+    email: EmailStr = Field(max_length=254)
+    password: str = Field(min_length=12, max_length=128)
 
 
 class UserRead(BaseModel):

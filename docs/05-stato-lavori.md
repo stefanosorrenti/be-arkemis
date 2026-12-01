@@ -207,7 +207,9 @@ Configurazione temporanea senza lettura .env, connessione locale amministrativa 
 
 Il proprietario ha confermato in chat tutti gli otto gruppi di prove Postman: login dei due ruoli, liste/campi/conteggi/ordine, permessi, filtri, paginazione e filtro combinato, parametri invalidi, Bearer assente/malformato con header, logout e revoca. Sono esiti riferiti dal proprietario, distinti dalle prove HTTP dell'assistente. Il precedente 404 era dovuto al server ancora con le sole rotte auth, rilevate tramite OpenAPI; dopo l'indicazione di riavvio le prove sono state confermate riuscite. La scadenza naturale dopo 60 minuti resta da verificare: il proprietario ha esplicitamente consentito di procedere senza attendere questa prova.
 
-**Prossimo: proposta dello schema EducatorCreate in app/schemas/user.py per la creazione di educatori (POST /users), poi servizio e rotta, con approvazione file per file.** Nessuna autorizzazione automatica all'implementazione o alle funzioni auth rinviate.
+Approvato e aggiunto EducatorCreate in app/schemas/user.py nella variante con Annotated e StringConstraints, senza field_validator/classmethod. Nome e cognome ripuliti degli spazi esterni e lunghi 1–100 caratteri; email valida fino a 254 caratteri; password 12–128 senza trim; quattro campi obbligatori, extra rifiutati. Normalizzazione completa dell'email in minuscolo e assegnazione role=educator/is_active=true restano al futuro servizio. Verifica diretta temporanea nella virtualenv WSL riuscita: trim nomi, spazi interni e password conservati, limiti validi; 17 casi invalidi rifiutati (nomi vuoti/lunghi o di tipo errato, email invalida, password corta/lunga/numerica, role/is_active/extra e campi mancanti). Nessun accesso DB, lettura della configurazione, nuova libreria o file di test. POST /users non ancora implementato né verificato via HTTP.
+
+**Prossimo: proporre il servizio di creazione educatori in app/services/user.py, poi la rotta POST /users, con approvazione file per file.** Nessuna autorizzazione automatica all'implementazione o alle funzioni auth rinviate.
 
 ## Versionamento riservato al proprietario
 
