@@ -213,7 +213,11 @@ Approvato e aggiunto create_educator in app/services/user.py: transazione esplic
 
 Verifica diretta temporanea WSL/PostgreSQL riuscita: creazione, normalizzazione email, nomi ripuliti, default, hash corretto con spazi password conservati e risposta senza hash/token_version; email duplicata riconosciuta; sette rifiuti auth (account assente/inattivo, versione errata, sessione assente/altrui/scaduta/revocata), ruolo educator rifiutato. Errore simulato dopo flush annulla l'inserimento; violazione di un diverso CHECK propagata come IntegrityError, senza falsa email duplicata. Connessione amministrativa locale con SET LOCAL ROLE be_arkemis_app, sessioni legate a savepoint dentro transazione esterna poi annullata: users/auth_sessions invariati al confronto finale, pool libero. Le sequenze possono avanzare anche con rollback. Configurazione temporanea, nessuna lettura .env, password TCP, nuova libreria o file di test. Non è una verifica HTTP, di commit durevole o di concorrenza.
 
-**Prossimo: proporre la rotta POST /users e la traduzione locale degli errori in 401/403/409, poi attendere approvazione prima delle modifiche.** Nessuna autorizzazione automatica all'implementazione o alle funzioni auth rinviate.
+Approvata e aggiunta in app/api/v1/routers/user.py la rotta POST /users, nella variante richiesta senza `from None`: EducatorCreate, require_pedagogist, chiamata al servizio esistente, risposta 201 UserRead e header X-Resource-Version dopo commit. Traduzione locale di PermissionError in 401 con WWW-Authenticate: Bearer e di AppError forbidden/email_already_exists in 403/409; gli altri AppError propagano. Formato standard detail, validazione 422 esistente e GET invariate. Router già collegato sotto /api/v1.
+
+Verifica temporanea nella virtualenv WSL riuscita: sintassi, import dell'app, OpenAPI POST con 201 e Bearer; chiamate dirette alla funzione con servizio sostituito soltanto in memoria per controllare risposta/header, conversione 401/403/409 e propagazione di AppError inatteso. Nessun accesso DB, lettura .env, nuova libreria o file di test. Non è una verifica HTTP, dei permessi reali o di commit durevole. L'avvio WSL inizialmente negato dal sandbox è riuscito con esecuzione autorizzata fuori sandbox.
+
+**Prossimo: verifica integrata HTTP/Postman di POST /users (201, 401, 403, 409 e 422).** Nessuna autorizzazione automatica alle altre rotte o alle funzioni auth rinviate. Procedere ancora file per file con proposta e approvazione prima delle modifiche.
 
 ## Versionamento riservato al proprietario
 
