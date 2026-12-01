@@ -1,14 +1,49 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, require_educator
+from app.core.errors import AppError
 from app.db.session import get_db
-from app.schemas.catalog import CatalogListParams, CatalogRead
+from app.schemas.catalog import CatalogCreate, CatalogListParams, CatalogRead
 from app.schemas.common import Page
 from app.services import catalogs as catalog_service
 
 
 router = APIRouter(tags=["catalogs"])
+
+
+@router.post("/subjects", response_model=CatalogRead, status_code=201)
+def create_subject(
+    data: CatalogCreate,
+    response: Response,
+    identity: dict = Depends(require_educator),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = catalog_service.create_subject(db, data, identity)
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except AppError as exc:
+        if exc.code == "forbidden":
+            raise HTTPException(
+                status_code=403,
+                detail=exc.message,
+            )
+
+        if exc.code == "duplicate_catalog_name":
+            raise HTTPException(
+                status_code=409,
+                detail=exc.message,
+            )
+
+        raise
+
+    response.headers["X-Resource-Version"] = str(result.version)
+    return result
 
 
 @router.get(
