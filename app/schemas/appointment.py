@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AwareDatetime,
@@ -9,6 +9,8 @@ from pydantic import (
     Field,
     model_validator,
 )
+
+from app.schemas.user import ActorRead, EducatorRead
 
 
 def check_datetime_input(value: object) -> object:
@@ -44,3 +46,28 @@ class AppointmentCreate(BaseModel):
 
         self.starts_at = starts_at
         return self
+
+
+class ParticipantRead(BaseModel):
+    student_id: int
+    first_name: str
+    last_name: str
+    attendance: Literal["present", "absent"] | None
+
+
+class AppointmentRead(BaseModel):
+    id: int
+    educator: EducatorRead
+    starts_at: datetime
+    ends_at: datetime
+    duration_minutes: int
+    status: Literal["scheduled", "completed", "cancelled", "no_show"]
+    cancelled_at: datetime | None
+    session_id: int | None
+    participants: list[ParticipantRead]
+    created_at: datetime
+    updated_at: datetime
+    updated_by: ActorRead
+    outcome_updated_by: ActorRead | None
+    outcome_updated_at: datetime | None
+    version: int

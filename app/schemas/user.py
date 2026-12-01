@@ -42,6 +42,14 @@ class EducatorRead(BaseModel):
     is_active: bool
 
 
+class ActorRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    first_name: str
+    last_name: str
+
+
 class UserListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
