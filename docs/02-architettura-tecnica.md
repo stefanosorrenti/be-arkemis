@@ -160,6 +160,8 @@ Le responsabilità di schemas e services sono confermate; nessuna di queste cart
 
 I servizi contengono query e logica insieme quando sono brevi e legate allo stesso caso d'uso. Non si crea un livello crud/repositories che ripeta ogni funzione senza aggiungere valore. Query riutilizzate possono diventare funzioni private nello stesso modulo; si estrarranno solo quando emergerà una duplicazione concreta.
 
+Estrazione approvata il 1 dicembre 2026: services/auth_checks.py contiene check_actor e check_auth_session, condivise da creazione account, logout e dipendenza Bearer. Ricevono record già letti e verificano stato/versione account e validità/appartenenza della sessione; non eseguono query, commit o controlli di ruolo. Letture, transazioni e ordine dei blocchi rimangono nei chiamanti. Sollevano PermissionError; la dipendenza Bearer lo traduce in HTTPException 401 con WWW-Authenticate: Bearer. Login e profilo conservano i propri controlli specifici.
+
 ### Motivazione delle cartelle confermate ed escluse
 
 - **schemas:** classi Pydantic come StudentCreate (dati accettati alla creazione), StudentUpdate (campi modificabili), StudentRead (dati restituiti). Non sono tabelle PostgreSQL e non eseguono SQL. Per chi conosce Laravel, coprono aspetti analoghi alla validazione delle Form Request e alla forma delle risposte delle API Resource, senza essere strumenti identici.

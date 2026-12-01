@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import UUID
 
 import jwt
@@ -9,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
 from app.db.session import engine
 from app.models import AuthSession, User
+from app.services.auth_checks import check_actor, check_auth_session
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -51,24 +51,12 @@ def get_current_user(
     with Session(engine) as db:
         user = db.get(User, user_id)
 
-        if user is None or not user.is_active:
-            raise unauthorized
+        try:
+            check_actor(user, {"token_version": token_version})
 
-        if user.token_version != token_version:
-            raise unauthorized
-
-        auth_session = db.get(AuthSession, session_id)
-
-        if auth_session is None:
-            raise unauthorized
-
-        if auth_session.user_id != user.id:
-            raise unauthorized
-
-        if auth_session.revoked_at is not None:
-            raise unauthorized
-
-        if auth_session.expires_at <= datetime.now(UTC):
+            auth_session = db.get(AuthSession, session_id)
+            check_auth_session(auth_session, user)
+        except PermissionError:
             raise unauthorized
 
         return {

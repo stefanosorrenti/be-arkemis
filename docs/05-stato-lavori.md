@@ -235,7 +235,11 @@ Creato app/schemas/student.py con il solo StudentCreate, identico alla proposta 
 
 Approvato e aggiunto StudentRead nello stesso file: campi pubblici del contratto, educator come EducatorRead, is_archived, archived_at nullable, timestamp e version. Nessun from_attributes sullo schema: il futuro servizio costruirà esplicitamente la risposta e calcolerà is_archived da archived_at. Verifica diretta temporanea nella virtualenv WSL riuscita per risposte di ragazzo attivo e archiviato: campi JSON esatti, soli quattro campi pubblici dell'educatore, null e date UTC serializzati correttamente. Nessun accesso DB/configurazione, nuova libreria o file di test. Non è una verifica HTTP o del futuro calcolo nel servizio.
 
-Prossimo: proporre il servizio di creazione ragazzi, poi attendere approvazione prima delle modifiche. Servizio e rotte non ancora implementati.
+Approvata l'estrazione in app/services/auth_checks.py di check_actor e check_auth_session con tutti i controlli precedenti: esistenza/stato/versione account, esistenza/appartenenza/revoca/scadenza sessione. Funzioni senza query o transazioni, con PermissionError e messaggio invariato. Riutilizzate in services/user.py (create_educator), services/auth.py (logout) e api/dependencies.py (get_current_user, con conversione locale in 401 e header Bearer). Letture e ordine dei blocchi restano nei chiamanti; ruolo resta specifico del caso d'uso. Login e profilo mantengono i controlli differenti già approvati.
+
+Verifica temporanea nella virtualenv WSL riuscita: 24 scenari diretti nei tre chiamanti (valido e sette rifiuti account/sessione), rifiuto del ruolo educator nella creazione account, ordine delle letture e flag di blocco, risposta pubblica, timestamp logout, messaggio/header 401, import app e OpenAPI. Database e decodifica JWT sostituiti solo in memoria; nessun accesso DB reale, lettura .env, nuova libreria o file di test. Non sono nuove prove HTTP/PostgreSQL o di concorrenza. I precedenti esiti Postman precedono questa estrazione.
+
+Il proprietario ha confermato il mantenimento del for sugli ID utente ordinati nel futuro create_student. Prossimo: proporre il servizio di creazione ragazzi aggiornato per usare check_actor/check_auth_session, poi attendere approvazione prima delle modifiche. Servizio e rotte ragazzi non ancora implementati.
 
 ## Versionamento riservato al proprietario
 

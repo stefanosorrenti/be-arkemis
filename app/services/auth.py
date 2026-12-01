@@ -9,6 +9,7 @@ from app.core.security import create_access_token, verify_password
 from app.models import AuthSession, User
 from app.schemas.auth import TokenRead
 from app.schemas.user import UserRead
+from app.services.auth_checks import check_actor, check_auth_session
 
 
 def login(db: Session, email: str, password: str) -> TokenRead:
@@ -74,10 +75,6 @@ def get_profile(db: Session, identity: dict) -> UserRead:
 
 
 def logout(db: Session, identity: dict) -> None:
-    unauthorized = PermissionError(
-        "Accesso non valido. Effettua il login."
-    )
-
     with db.begin():
         user = db.get(
             User,
@@ -85,11 +82,7 @@ def logout(db: Session, identity: dict) -> None:
             with_for_update=True,
         )
 
-        if user is None or not user.is_active:
-            raise unauthorized
-
-        if user.token_version != identity["token_version"]:
-            raise unauthorized
+        check_actor(user, identity)
 
         auth_session = db.get(
             AuthSession,
@@ -97,17 +90,7 @@ def logout(db: Session, identity: dict) -> None:
             with_for_update=True,
         )
 
-        if auth_session is None:
-            raise unauthorized
-
-        if auth_session.user_id != user.id:
-            raise unauthorized
-
-        if auth_session.revoked_at is not None:
-            raise unauthorized
-
-        if auth_session.expires_at <= datetime.now(UTC):
-            raise unauthorized
+        check_auth_session(auth_session, user)
 
         auth_session.revoked_at = datetime.now(UTC)
         auth_session.updated_at = auth_session.revoked_at

@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,6 +7,7 @@ from app.core.security import hash_password
 from app.models import AuthSession, User
 from app.schemas.common import Page
 from app.schemas.user import EducatorCreate, EducatorRead, UserListParams, UserRead
+from app.services.auth_checks import check_actor, check_auth_session
 
 
 def create_educator(
@@ -16,10 +15,6 @@ def create_educator(
     data: EducatorCreate,
     identity: dict,
 ) -> UserRead:
-    unauthorized = PermissionError(
-        "Accesso non valido. Effettua il login."
-    )
-
     try:
         with db.begin():
             actor = db.get(
@@ -28,11 +23,7 @@ def create_educator(
                 with_for_update=True,
             )
 
-            if actor is None or not actor.is_active:
-                raise unauthorized
-
-            if actor.token_version != identity["token_version"]:
-                raise unauthorized
+            check_actor(actor, identity)
 
             auth_session = db.get(
                 AuthSession,
@@ -40,17 +31,7 @@ def create_educator(
                 with_for_update=True,
             )
 
-            if auth_session is None:
-                raise unauthorized
-
-            if auth_session.user_id != actor.id:
-                raise unauthorized
-
-            if auth_session.revoked_at is not None:
-                raise unauthorized
-
-            if auth_session.expires_at <= datetime.now(UTC):
-                raise unauthorized
+            check_auth_session(auth_session, actor)
 
             if actor.role != "pedagogist":
                 raise AppError(
