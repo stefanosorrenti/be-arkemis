@@ -76,6 +76,66 @@ def create_subject(
     return result
 
 
+def create_activity_type(
+    db: Session,
+    data: CatalogCreate,
+    identity: dict,
+) -> CatalogRead:
+    try:
+        with db.begin():
+            actor = db.get(
+                User,
+                identity["user_id"],
+                with_for_update=True,
+            )
+
+            check_actor(actor, identity)
+
+            auth_session = db.get(
+                AuthSession,
+                identity["session_id"],
+                with_for_update=True,
+            )
+
+            check_auth_session(auth_session, actor)
+
+            if actor.role != "educator":
+                raise AppError(
+                    "forbidden",
+                    "Operazione non consentita.",
+                )
+
+            activity_type = ActivityType(
+                name=data.name,
+                is_active=True,
+            )
+
+            db.add(activity_type)
+            db.flush()
+
+            result = CatalogRead(
+                id=activity_type.id,
+                name=activity_type.name,
+                is_active=activity_type.is_active,
+                first_used_at=activity_type.first_used_at,
+                can_delete=True,
+                created_at=activity_type.created_at,
+                updated_at=activity_type.updated_at,
+                version=activity_type.version,
+            )
+
+    except IntegrityError as exc:
+        if exc.orig.diag.constraint_name == "uq_activity_types_name_lower":
+            raise AppError(
+                "duplicate_catalog_name",
+                "Esiste già una tipologia di attività con questo nome.",
+            )
+
+        raise
+
+    return result
+
+
 def list_subjects(
     db: Session,
     params: CatalogListParams,

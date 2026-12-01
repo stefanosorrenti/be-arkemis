@@ -275,7 +275,7 @@ Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (e
 
 ### Cataloghi materie e tipologie — verifica Postman
 
-Disponibili GET /api/v1/subjects e GET /api/v1/activity-types, per educatori e pedagogisti autenticati. Prove HTTP dell'assistente riuscite; il proprietario ha confermato tutti i sette gruppi di prove Postman sotto riportati su entrambe le rotte. Riavviare il server se necessario e controllare che /docs mostri entrambe le GET sotto catalogs. Non sono ancora implementate le scritture dei cataloghi.
+Disponibili GET /api/v1/subjects e GET /api/v1/activity-types, per educatori e pedagogisti autenticati. Prove HTTP dell'assistente riuscite; il proprietario ha confermato tutti i sette gruppi di prove Postman sotto riportati su entrambe le rotte. Riavviare il server se necessario e controllare che /docs mostri entrambe le GET sotto catalogs. Disponibili anche le POST di entrambi i cataloghi, riservate agli educatori; PATCH e DELETE ancora da implementare.
 
 Usare base_url=http://127.0.0.1:8000/api/v1. Fare login con gli account demo attivi già usati e impostare Authorization → Bearer Token. Tutte le GET sono senza body e senza X-Expected-Version. Ripetere i gruppi seguenti su subjects e activity-types.
 
@@ -286,6 +286,18 @@ Usare base_url=http://127.0.0.1:8000/api/v1. Fare login con gli account demo att
 5. **Pedagogista:** ripetere entrambe le GET con il suo token, anche con state=all; atteso 200 con gli stessi dati dell'educatore a parità di filtri e stato del database.
 6. **Parametri invalidi:** provare separatamente ?limit=0, ?limit=101, ?limit=abc, ?offset=-1, ?state=archived, ?q=test e ?is_active=true con token valido. Atteso 422 con {"detail":"I dati inviati non sono validi."}. q non è ancora supportato; il filtro previsto è state.
 7. **Autenticazione:** entrambe le GET senza Authorization (No Auth) e con Bearer errato danno 401 e header WWW-Authenticate: Bearer. Effettuare POST {{base_url}}/auth/logout con ogni token valido usato: atteso 204; riutilizzare quel token sulle due GET dà 401. Le sessioni Postman restano nel database revocate.
+
+### Creazione tipologie — verifica Postman
+
+POST /api/v1/activity-types disponibile; prove HTTP dell'assistente riuscite, conferma Postman ancora da ricevere. Base URL: http://127.0.0.1:8000/api/v1. Riavviare il server se necessario. Usare Bearer Token dell'educatore, Body → raw → JSON; nessun X-Expected-Version richiesto.
+
+1. **Creazione:** POST {{base_url}}/activity-types con {"name":"  Tipologia prova Postman  "}. Atteso 201, nome senza spazi esterni, ID generato, is_active=true, first_used_at=null, can_delete=true, timestamp, version=1 e header X-Resource-Version: 1. Scegliere un nome nuovo se già usato.
+2. **Persistenza:** GET {{base_url}}/activity-types?state=all, paginando se necessario. La voce con lo stesso ID compare una sola volta; anche il pedagogista può leggerla.
+3. **Duplicati:** reinviare il nome, poi tutto maiuscolo e con spazi esterni: 409 con detail "Esiste già una tipologia di attività con questo nome.". Anche i nomi di tipologie inattive sono riservati: se Ripasso è ancora inattivo nei dati demo, inviare {"name":"Ripasso"} dà 409. Nessuna voce aggiuntiva creata.
+4. **Indipendenza dei cataloghi:** usare il nome di una materia esistente che non sia già una tipologia. La POST tipologie deve dare 201; materia e tipologia sono voci indipendenti. Questa prova crea una seconda tipologia persistente.
+5. **Permessi:** con token pedagogista e body valido contenente un nome nuovo, POST dà 403; la voce non viene creata.
+6. **Body invalidi:** provare separatamente {}, {"name":""}, {"name":"   "}, {"name":null}, {"name":12}, nome lungo 101 caratteri, oppure nome valido con is_active o version aggiuntivi. Atteso 422 con {"detail":"I dati inviati non sono validi."}.
+7. **Autenticazione:** POST con body valido senza Bearer o con token errato dà 401 e WWW-Authenticate: Bearer. Logout delle sessioni usate: 204; reinvio con token revocato: 401. Le tipologie create restano salvate; la DELETE non è ancora implementata.
 
 ## Versionamento
 
