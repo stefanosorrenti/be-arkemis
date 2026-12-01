@@ -189,6 +189,16 @@ Durante la preparazione della nuova chat è stato rilevato in config.py l’impo
 
 Conservare separazione fra Session breve di autenticazione e Session pulita del caso d'uso, transazioni esplicite, revoca effettiva al logout e controlli E/P. Non iniziare account/ragazzi del passo 5 né le funzioni auth rinviate automaticamente.
 
+## Aggiornamento di ripresa e primo intervento del passo 5 — 1 dicembre 2026
+
+Questo aggiornamento supera le indicazioni precedenti sulla prova Postman ancora da iniziare. Il proprietario ha confermato in chat login/profilo/logout per educator e pedagogist; logout 204 vuoto e successivi profilo/logout 401; password errata/account inattivo 401; email invalida/password corta/campo extra 422 generico; Bearer assente o malformato 401; logout di una sessione conserva la seconda. Sono esiti riferiti dal proprietario, non nuove prove eseguite dall'assistente. Restano scadenza naturale dopo 60 minuti non confermata e 403 HTTP alle prime rotte riservate. Le sessioni Postman sono revocate tramite logout, non eliminate.
+
+Autorizzata la proposta delle letture users/educators, con approvazione file per file. Approvati e aggiunti in app/schemas/user.py EducatorRead (id, first_name, last_name, is_active, from_attributes) e UserListParams (limit 20, intervallo 1–100; offset >= 0; is_active facoltativo; extra forbid). UserRead invariato. Verifica diretta temporanea nella virtualenv WSL riuscita: valori predefiniti, conversione di query string, cinque input invalidi rifiutati e serializzazione dei soli quattro campi pubblici da attributi. Nessun accesso al database, nuova libreria, file di test o rotta aggiunta. Collegamento HTTP dei parametri non ancora implementato né verificato.
+
+Approvata e aggiunta in app/schemas/common.py la classe Page[T]: items tipizzati, total >= 0, limit tra 1 e 100, offset >= 0; tutti i campi obbligatori. Verifica diretta temporanea nella virtualenv WSL riuscita: import e serializzazione JSON di Page[EducatorRead] con un elemento e i quattro campi attesi. Nessun accesso al database, nuova libreria, file di test o rotta aggiunta. Lo schema non esegue query o conteggi; integrazione HTTP ancora da implementare e verificare.
+
+**Prossimo: proporre il servizio di lettura users/educators e attendere approvazione prima della modifica.** Nessuna autorizzazione automatica alle altre implementazioni del passo 5 o alle funzioni auth rinviate.
+
 ## Versionamento riservato al proprietario
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
