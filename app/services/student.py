@@ -1,10 +1,28 @@
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.errors import AppError
 from app.models import AuthSession, Student, User
-from app.schemas.student import StudentCreate, StudentRead
+from app.schemas.common import Page
+from app.schemas.student import StudentCreate, StudentListParams, StudentRead
 from app.schemas.user import EducatorRead
 from app.services.auth_checks import check_actor, check_auth_session
+
+
+def _student_read(student: Student, educator: User) -> StudentRead:
+    return StudentRead(
+        id=student.id,
+        first_name=student.first_name,
+        last_name=student.last_name,
+        study_track=student.study_track,
+        school_class=student.school_class,
+        educator=EducatorRead.model_validate(educator),
+        is_archived=student.archived_at is not None,
+        archived_at=student.archived_at,
+        created_at=student.created_at,
+        updated_at=student.updated_at,
+        version=student.version,
+    )
 
 
 def create_student(
@@ -69,18 +87,72 @@ def create_student(
         db.add(student)
         db.flush()
 
-        result = StudentRead(
-            id=student.id,
-            first_name=student.first_name,
-            last_name=student.last_name,
-            study_track=student.study_track,
-            school_class=student.school_class,
-            educator=EducatorRead.model_validate(educator),
-            is_archived=student.archived_at is not None,
-            archived_at=student.archived_at,
-            created_at=student.created_at,
-            updated_at=student.updated_at,
-            version=student.version,
+        result = _student_read(student, educator)
+
+    return result
+
+
+def list_students(
+    db: Session,
+    params: StudentListParams,
+) -> Page[StudentRead]:
+    filters = []
+
+    if params.state == "active":
+        filters.append(Student.archived_at.is_(None))
+    elif params.state == "archived":
+        filters.append(Student.archived_at.is_not(None))
+
+    if params.q is not None:
+        full_name = Student.first_name + " " + Student.last_name
+        filters.append(
+            full_name.icontains(params.q, autoescape=True)
         )
+
+    with db.begin():
+        total = db.scalar(
+            select(func.count()).select_from(Student).where(*filters)
+        )
+
+        students = db.scalars(
+            select(Student)
+            .options(joinedload(Student.educator))
+            .where(*filters)
+            .order_by(Student.last_name, Student.first_name, Student.id)
+            .limit(params.limit)
+            .offset(params.offset)
+        ).all()
+
+        result = Page[StudentRead](
+            items=[
+                _student_read(student, student.educator)
+                for student in students
+            ],
+            total=total,
+            limit=params.limit,
+            offset=params.offset,
+        )
+
+    return result
+
+
+def get_student(
+    db: Session,
+    student_id: int,
+) -> StudentRead:
+    with db.begin():
+        student = db.scalar(
+            select(Student)
+            .options(joinedload(Student.educator))
+            .where(Student.id == student_id)
+        )
+
+        if student is None:
+            raise AppError(
+                "not_found",
+                "Ragazzo non trovato.",
+            )
+
+        result = _student_read(student, student.educator)
 
     return result
