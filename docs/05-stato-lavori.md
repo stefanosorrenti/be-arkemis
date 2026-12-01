@@ -289,6 +289,14 @@ Il proprietario ha confermato riusciti tutti gli undici gruppi di prove Postman 
 
 Area ragazzi implementata e prove Postman confermate per POST, lista, dettaglio e PATCH. Restano le prove di concorrenza con le future operazioni agenda e la verifica finale integrata. Prossimo intervento proposto: passo 6, materie e tipologie di attività, a partire dagli schemi dei cataloghi dopo lettura delle specifiche e del codice. Procedere file per file, con proposta e approvazione prima delle modifiche. Nessuna autorizzazione automatica al dominio successivo.
 
+## Materie e tipologie — schemi approvati, 1 dicembre 2026
+
+Questo aggiornamento supera il precedente punto di ripresa relativo alla proposta degli schemi. Creato app/schemas/catalog.py con il contenuto approvato: CatalogCreate, CatalogUpdate, CatalogRead e CatalogListParams condivisi fra materie e tipologie. Nome con trim e lunghezza 1–100; PATCH parziale con is_active booleano strict, body vuoto e null espliciti rifiutati; campi aggiuntivi rifiutati negli input. Lista con limit 20 (1–100), offset >= 0 e state active/inactive/all, default active. Ricerca q rinviata a P1. Risposta con first_used_at nullable, can_delete e version; can_delete sarà calcolato dal servizio verificando primo utilizzo e riferimenti. Eliminazione prevista senza schema body dedicato, con ID nel path e X-Expected-Version.
+
+Verifica diretta temporanea nella virtualenv WSL riuscita: trim e spazi interni, lunghezza massima, PATCH parziale e false preservato, modifica combinata, default e conversione dei parametri query, tre stati, serializzazione della risposta e 20 input invalidi rifiutati. Nessun accesso DB o lettura .env, nuova dipendenza o file di test. Non è verifica HTTP/Postman; servizi e rotte dei cataloghi ancora assenti. Stato Git iniziale pulito, consultato tramite WSL; nessuna operazione di versionamento eseguita.
+
+Prossimo intervento proposto: prima funzione del servizio cataloghi. Procedere per piccole funzioni, con codice semplice mostrato prima e approvazione prima delle modifiche. Nessuna autorizzazione automatica a implementare servizi o rotte.
+
 ## Versionamento riservato al proprietario
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
