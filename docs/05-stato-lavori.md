@@ -20,7 +20,11 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 **Punto corrente: MVP FLUSSO BASIC approvato.** Ragazzi completati con prove Postman confermate. GET e POST dei due cataloghi già verificate anche in Postman; PATCH materie implementata e verificata via HTTP, Postman non confermato e ora fuori dal percorso demo. Le scritture esistenti dei cataloghi restano disponibili. Il lavoro sui cataloghi si ferma qui.
 
-**Prossimo file da proporre: app/schemas/appointment.py, iniziando da AppointmentCreate.** Agenda, presenze/sessioni e attività svolte hanno tabelle e modelli, ma non ancora schemi, servizi o rotte. Non confondere Activity con ActivityType. Il nuovo piano è approvato; il codice resta da mostrare e approvare file per file.
+**AppointmentCreate approvato e implementato in app/schemas/appointment.py. Prossimo intervento: proposta di AppointmentRead e dei relativi schemi di risposta, procedendo file per file.** Per l'agenda è presente soltanto lo schema di creazione; servizi e rotte restano assenti. Presenze/sessioni e attività svolte hanno tabelle e modelli, ma non ancora schemi, servizi o rotte. Non confondere Activity con ActivityType. Il codice successivo resta da mostrare e approvare prima delle modifiche.
+
+Approvata e implementata la variante senza classmethod: funzione normale check_datetime_input collegata a starts_at tramite BeforeValidator. Quattro campi obbligatori, extra forbid, ID interi strict positivi entro BIGINT, durata intera 15–480, lista di 1–20 ragazzi senza duplicati, data con fuso normalizzata in UTC e controllo di rappresentabilità della fine. Nessun controllo DB nello schema; permessi, stato delle risorse, conflitti e salvataggio atomico restano al futuro servizio.
+
+Verifica diretta temporanea nella virtualenv WSL riuscita: durate valide incluse 17 e 35, limite di 20 ragazzi e BIGINT, normalizzazione/serializzazione UTC, ordine della lista conservato, campi obbligatori e 45 input invalidi rifiutati. Nessun accesso DB o configurazione, nuova dipendenza, file di test o operazione di versionamento. Non è verifica HTTP/Postman: nessuna rotta appuntamenti ancora presente. Stato Git iniziale pulito. Nessuna autorizzazione al passo successivo.
 
 | Priorità | Blocco | Stato e lavoro richiesto |
 |---|---|---|
