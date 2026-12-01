@@ -12,7 +12,7 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 ## Punto esatto di ripresa
 
-**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate e StudentRead approvati, implementati e verificati direttamente. Prossimo: proporre il servizio di creazione ragazzi. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
+**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead e servizio create_student approvati, implementati e verificati direttamente. Prossimo: proporre la rotta POST /students con traduzione locale degli errori. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -239,7 +239,11 @@ Approvata l'estrazione in app/services/auth_checks.py di check_actor e check_aut
 
 Verifica temporanea nella virtualenv WSL riuscita: 24 scenari diretti nei tre chiamanti (valido e sette rifiuti account/sessione), rifiuto del ruolo educator nella creazione account, ordine delle letture e flag di blocco, risposta pubblica, timestamp logout, messaggio/header 401, import app e OpenAPI. Database e decodifica JWT sostituiti solo in memoria; nessun accesso DB reale, lettura .env, nuova libreria o file di test. Non sono nuove prove HTTP/PostgreSQL o di concorrenza. I precedenti esiti Postman precedono questa estrazione.
 
-Il proprietario ha confermato il mantenimento del for sugli ID utente ordinati nel futuro create_student. Prossimo: proporre il servizio di creazione ragazzi aggiornato per usare check_actor/check_auth_session, poi attendere approvazione prima delle modifiche. Servizio e rotte ragazzi non ancora implementati.
+Approvato e creato app/services/student.py con create_student: for sugli ID distinti e ordinati di attore/educatore, blocchi User prima di AuthSession, riuso check_actor/check_auth_session, ruolo educator per chi opera, verifica esistenza/ruolo/stato attivo dell'educatore assegnato. Inserimento e risposta StudentRead esplicita nella transazione, restituzione dopo commit. Omonimi ammessi; AppError forbidden/not_found/invalid_educator/inactive_resource e PermissionError da tradurre nella futura rotta. Nessuna rotta ragazzi aggiunta.
+
+Verifica diretta temporanea WSL/PostgreSQL riuscita: assegnazione a sé e ad altro educatore in entrambe le direzioni degli ID, omonimi, trim e default, risposta con soli campi pubblici e date con fuso, undici rifiuti (sette auth, ruolo attore, educatore assente/ruolo errato/inattivo), rollback su errore simulato dopo flush. Connessione amministrativa locale con SET LOCAL ROLE be_arkemis_app, Session legate a savepoint dentro transazione esterna annullata; confronto finale completo users/auth_sessions/students invariato e pool libero. Le sequenze possono avanzare anche con rollback. Nessuna lettura .env, password TCP, nuova libreria o file di test. Non è una verifica HTTP, di commit durevole o di concorrenza.
+
+Prossimo: proporre app/api/v1/routers/student.py con POST /students e conversione locale degli errori in 401/403/404/409, poi attendere approvazione. Collegamento del router da proporre separatamente; nessuna autorizzazione automatica alle altre funzioni.
 
 ## Versionamento riservato al proprietario
 
