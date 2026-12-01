@@ -12,7 +12,7 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 ## Punto esatto di ripresa
 
-**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead, servizio create_student e router POST /students approvati, implementati e verificati direttamente. Il router ragazzi non è ancora collegato all'app. Prossimo: proporre il collegamento in app/api/v1/router.py. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
+**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead, servizio create_student e router POST /students approvati, implementati e collegati all'app. Prossimo: prove Postman di POST /api/v1/students. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -247,7 +247,9 @@ Approvato e creato app/api/v1/routers/student.py, identico alla proposta senza f
 
 Verifica temporanea nella virtualenv WSL riuscita: import, OpenAPI del router isolato con POST/201/Bearer e schemi attesi, dipendenza require_educator, risposta/header e cinque conversioni degli errori tramite servizio sostituito soltanto in memoria, propagazione AppError inatteso. Confermata assenza di /api/v1/students nell'OpenAPI dell'app principale. Nessun accesso DB, lettura .env, nuova libreria o file di test. Non è una verifica HTTP o dei permessi reali.
 
-Prossimo: proporre il collegamento del router ragazzi in app/api/v1/router.py, poi attendere approvazione. Solo dopo il collegamento si potrà provare POST /api/v1/students via HTTP/Postman. Nessuna autorizzazione automatica alle altre funzioni.
+Approvato e applicato il collegamento in app/api/v1/router.py: import student_router e include_router. OpenAPI dell'app verificato con sei percorsi e sette operazioni, inclusa POST /api/v1/students con risposta 201 e Bearer. Verifica HTTP reale con Uvicorn temporaneo: OpenAPI 200; POST senza token e con token malformato restituisce 401 con messaggio generico e WWW-Authenticate: Bearer. Server arrestato. Configurazione temporanea, nessuna lettura .env o accesso DB. Non verificati via HTTP i casi autenticati in questo intervento.
+
+Prossimo: prove Postman complete di POST /api/v1/students (creazione, omonimi, assegnazioni, permessi, riferimenti, validazione e token revocato), fornite insieme al proprietario. GET/PATCH ragazzi non ancora implementate. Nessuna autorizzazione automatica alle altre funzioni.
 
 ## Versionamento riservato al proprietario
 
