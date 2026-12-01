@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,33 @@ from app.services.auth_checks import check_actor, check_auth_session
 
 
 bearer = HTTPBearer(auto_error=False)
+
+
+def get_expected_version(
+    values: list[str] = Header(alias="X-Expected-Version"),
+) -> int:
+    invalid = HTTPException(
+        status_code=422,
+        detail="I dati inviati non sono validi.",
+    )
+
+    if len(values) != 1:
+        raise invalid
+
+    value = values[0]
+
+    if not value.isascii() or not value.isdecimal():
+        raise invalid
+
+    try:
+        version = int(value)
+    except ValueError:
+        raise invalid
+
+    if version < 1:
+        raise invalid
+
+    return version
 
 
 def get_current_user(

@@ -1,11 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user, require_educator
+from app.api.dependencies import (
+    get_current_user,
+    get_expected_version,
+    require_educator,
+)
 from app.core.errors import AppError
 from app.db.session import get_db
 from app.schemas.common import Page
-from app.schemas.student import StudentCreate, StudentListParams, StudentRead
+from app.schemas.student import (
+    StudentCreate,
+    StudentListParams,
+    StudentRead,
+    StudentUpdate,
+)
 from app.services import student as student_service
 
 
@@ -41,6 +50,59 @@ def create_student(
             )
 
         if exc.code in ("invalid_educator", "inactive_resource"):
+            raise HTTPException(
+                status_code=409,
+                detail=exc.message,
+            )
+
+        raise
+
+    response.headers["X-Resource-Version"] = str(result.version)
+    return result
+
+
+@router.patch("/students/{student_id}", response_model=StudentRead)
+def update_student(
+    student_id: int,
+    data: StudentUpdate,
+    response: Response,
+    identity: dict = Depends(require_educator),
+    expected_version: int = Depends(get_expected_version),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = student_service.update_student(
+            db,
+            student_id,
+            data,
+            expected_version,
+            identity,
+        )
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except AppError as exc:
+        if exc.code == "forbidden":
+            raise HTTPException(
+                status_code=403,
+                detail=exc.message,
+            )
+
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        if exc.code in (
+            "stale_version",
+            "invalid_educator",
+            "inactive_resource",
+            "pending_appointments",
+        ):
             raise HTTPException(
                 status_code=409,
                 detail=exc.message,
