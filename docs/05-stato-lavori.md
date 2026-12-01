@@ -205,7 +205,9 @@ Approvato e applicato il collegamento in app/api/v1/router.py: import user_route
 
 Configurazione temporanea senza lettura .env, connessione locale amministrativa con SET LOCAL ROLE be_arkemis_app, nessuna password TCP o override delle dipendenze applicative. Due login demo hanno creato sessioni reali, poi revocate via logout e rimosse selettivamente per UUID. Confronto finale completo users/auth_sessions invariato; server arrestato e pool libero. Nessuna nuova libreria, suite o file di test. Non è una prova nell'interfaccia Postman né una verifica della concorrenza. README aggiornato con le prove delle liste.
 
-**Prossimo: prova Postman delle due liste secondo README; resta non confermata la scadenza naturale dopo 60 minuti.** Le ulteriori funzioni del passo 5 richiedono proposta e approvazione file per file. Nessuna autorizzazione automatica alle altre implementazioni o alle funzioni auth rinviate.
+Il proprietario ha confermato in chat tutti gli otto gruppi di prove Postman: login dei due ruoli, liste/campi/conteggi/ordine, permessi, filtri, paginazione e filtro combinato, parametri invalidi, Bearer assente/malformato con header, logout e revoca. Sono esiti riferiti dal proprietario, distinti dalle prove HTTP dell'assistente. Il precedente 404 era dovuto al server ancora con le sole rotte auth, rilevate tramite OpenAPI; dopo l'indicazione di riavvio le prove sono state confermate riuscite. La scadenza naturale dopo 60 minuti resta da verificare: il proprietario ha esplicitamente consentito di procedere senza attendere questa prova.
+
+**Prossimo: proposta dello schema EducatorCreate in app/schemas/user.py per la creazione di educatori (POST /users), poi servizio e rotta, con approvazione file per file.** Nessuna autorizzazione automatica all'implementazione o alle funzioni auth rinviate.
 
 ## Versionamento riservato al proprietario
 

@@ -257,7 +257,7 @@ Refresh rotante, cookie/Origin, cambio password personale e formato uniforme deg
 
 ### Liste utenti ed educatori — verifica Postman
 
-Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (entrambi i ruoli). Risposta: items, total filtrato prima della paginazione, limit e offset. Ordine: cognome, nome, ID. Prove HTTP reali completate dall'assistente; prova nell'interfaccia Postman da confermare.
+Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (entrambi i ruoli). Risposta: items, total filtrato prima della paginazione, limit e offset. Ordine: cognome, nome, ID. Prove HTTP reali completate dall'assistente e prove nell'interfaccia Postman confermate dal proprietario. La scadenza naturale del token dopo 60 minuti resta da verificare, senza bloccare i successivi interventi approvati.
 
 1. Con il Bearer di un pedagogista, richiedere entrambe le liste: 200. La lista utenti include entrambi i ruoli; quella educatori contiene soltanto id, first_name, last_name e is_active degli educatori.
 2. Con il Bearer di un educatore: /educators dà 200, /users dà 403.
