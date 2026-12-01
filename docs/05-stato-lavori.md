@@ -1,6 +1,6 @@
 # Stato dei lavori e istruzioni di ripresa
 
-Aggiornato: **30 novembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
+Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
 
 ## Punto esatto di ripresa
 
@@ -37,9 +37,9 @@ Le specifiche 01–04 sono autorevoli. Quanto progettato non va dato per impleme
 
 - Baseline Python 3.12/PostgreSQL 16 esistenti, approvata il 27 novembre 2026 in sostituzione della proposta 3.13/17.
 - FastAPI/Uvicorn con fastapi-cli 0.0.34, SQLAlchemy 2.0 e psycopg sincroni, Pydantic 2; venv/pip, dipendenze bloccate in requirements.txt. PyJWT, pwdlib[argon2], email-validator, python-multipart e pypdf già installati.
-- Configurazione os.environ; nessun caricamento automatico .env. Schemas e services confermati, da creare quando servono.
+- Configurazione os.environ, preceduta dal caricamento del .env della radice tramite python-dotenv (rilevato nel codice il 1 dicembre). Schemas e services confermati, da creare quando servono.
 - PostgreSQL esistente, SQL iniziale con dati fittizi, nessuna creazione automatica di schema/account all'avvio.
-- Esclusi Docker, Alembic/migrazioni, uv, Ruff, suite/tests/pytest/httpx, pydantic-settings e scripts. python-dotenv è ora presente soltanto come dipendenza indiretta di uvicorn[standard], richiesta dalla CLI autorizzata; nessun caricamento .env introdotto. Non anticipare moduli vuoti, frontend o P1.
+- Esclusi Docker, Alembic/migrazioni, uv, Ruff, suite/tests/pytest/httpx, pydantic-settings e scripts. python-dotenv, già installato e bloccato in requirements.txt, è ora usato direttamente da config.py per caricare .env. Non anticipare moduli vuoti, frontend o P1.
 
 ## Implementato
 
@@ -61,7 +61,7 @@ Engine lazy sincrono creato direttamente in db/session.py: READ COMMITTED, UTC, 
 - Costanti nel codice: issuer be-arkemis, access 60 minuti, refresh 7 giorni assoluti, PDF 10000000 byte e log INFO. APP_ENV e override d'ambiente delle costanti non vengono più letti.
 - ALLOWED_ORIGINS si divide sulle virgole, eliminando gli spazi esterni. Nessun controllo dettagliato sul formato delle origini o incrociato ambiente/cookie: configurare origini esplicite, senza wildcard, HTTPS e Secure in produzione. Restano controlli su obbligatorietà, prefisso DB, segreti distinti di almeno 32 byte, booleano cookie e percorso assoluto.
 - Configurazione invariata: JWT_REFRESH_SECRET, COOKIE_SECURE e CORS allow_credentials=True restano nel codice. **Il refresh in cookie HttpOnly e i controlli Origin/Referer sono ora rinviati**; il traguardo essenziale non emette cookie. Nessun ritorno alla proposta di refresh JSON/CORS wildcard.
-- Nessun caricamento automatico .env. Riavviare il processo dopo cambiamenti alle variabili; usare i comandi aggiornati nel README. Nessun segreto scritto nel repository.
+- config.py carica il .env della radice con load_dotenv, senza sovrascrivere variabili già esportate. Riavviare il processo dopo cambiamenti alle variabili o al file; usare i comandi aggiornati nel README. Nessun segreto scritto nel repository.
 
 ## Ambiente e dati locali
 
@@ -176,6 +176,12 @@ Verifica temporanea nella virtualenv WSL, Uvicorn su porta locale libera e richi
 Login e profilo riusciti per educator e pedagogist; email con spazi/maiuscole normalizzata, durata massima 3600 secondi, no-store e nessun cookie. Tre rifiuti credenziali (password errata, account inesistente, inattivo) con 401 generico e header Bearer. Quattro body invalidi con 422 generico senza input. Profilo/logout rifiutano Bearer assente, schema Basic, token malformato e JWT firmato già scaduto (senza attendere 60 minuti o cambiare la durata applicativa).
 
 Logout 204 vuoto; commit della revoca osservato da connessione distinta, richieste successive con token revocato 401 e seconda sessione dello stesso utente ancora valida. Tre sessioni demo realmente salvate/revocate, poi rimosse selettivamente per UUID. Confronto finale completo users/auth_sessions invariato, pool libero e server arrestato. Nessun file di test o suite aggiunto. Queste prove non dimostrano tutta la concorrenza. La prova nell’interfaccia Postman resta da eseguire; 403 HTTP rinviato alle prime rotte riservate, perché le tre rotte auth ammettono entrambi i ruoli.
+
+## Decisioni di ripresa — 1 dicembre 2026
+
+Il perimetro MVP resta quello concordato: passi 5–10 (account/ragazzi, cataloghi, agenda, presenze/attività, PDF e verifica finale). La discussione su una versione ridotta non ha modificato le specifiche. Continuare con codice semplice, proposta file per file e approvazione prima delle modifiche; nessuna autorizzazione automatica al passo 5. La prova Postman non è stata confermata dal proprietario.
+
+Durante la preparazione della nuova chat è stato rilevato in config.py l’import di load_dotenv e il caricamento di Path(__file__).resolve().parents[2] / ".env" prima delle letture. Questa modifica era già presente, non è stata applicata dall’assistente in questa preparazione. .gitignore include .env e .env.*; python-dotenv==1.2.4 è già in requirements.txt. Allineati README e architettura. Non letti i contenuti del .env, non verificati valori o avvio con questa configurazione. Le variabili esportate prevalgono sul file. I segreti JWT sono chiavi di firma distinte dai token restituiti dal login; non generarli nuovamente senza necessità, perché cambiare chiave invalida i token precedenti.
 
 ## Problemi e prossimo passo
 

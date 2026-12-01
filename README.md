@@ -7,7 +7,7 @@ Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md]
 App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI espongono le tre rotte di autenticazione essenziale: login, profilo e logout. Gli altri domini non hanno ancora rotte.
 
 - `app/main.py`: costruisce l'app, come il punto di avvio di Express.
-- `app/core/config.py`: legge e controlla le impostazioni, come la configurazione centralizzata di Laravel, ma senza caricare automaticamente un file .env.
+- `app/core/config.py`: legge e controlla le impostazioni, come la configurazione centralizzata di Laravel, caricando prima il file .env della radice con python-dotenv.
 - `__init__.py`: identifica le cartelle come pacchetti Python importabili.
 - `.venv`: ambiente Linux che isola le librerie del progetto.
 - `requirements.txt`: versioni effettivamente installate, incluse le dipendenze indirette; non si modifica per aggiornare librerie senza discuterlo.
@@ -33,7 +33,7 @@ La .venv è già stata creata in questo workspace. `python -m pip` usa il pip de
 
 ## Configurazione locale
 
-Le variabili devono essere esportate nella stessa shell da cui parte Uvicorn. L'app **non legge .env** e non crea automaticamente database, utenti, tabelle o cartelle PDF.
+L'app carica automaticamente il file `.env` nella radice del progetto. Le variabili già esportate nella shell hanno precedenza sul file. In alternativa al `.env`, restano validi gli export sotto riportati, da eseguire nella shell da cui parte FastAPI. Non vengono creati automaticamente database, utenti, tabelle o cartelle PDF. Il `.env` è escluso da Git; non condividere i suoi segreti. Riavviare il server dopo modifiche alla configurazione.
 
 Dopo aver attivato la .venv, configurare il database esistente con il ruolo be_arkemis_app. Il comando seguente chiede la password in modo nascosto e costruisce DATABASE_URL codificando i caratteri riservati. La password resta nell'ambiente della shell, senza scriverla in un file o nel comando salvato nella cronologia.
 
@@ -78,9 +78,9 @@ Il comando usa 127.0.0.1:8000 e riavvia automaticamente il server quando salvi i
 fastapi run app/main.py --host 127.0.0.1 --port 8000
 ```
 
-`fastapi-cli` riconosce l'oggetto `app` in `app/main.py` e avvia Uvicorn. Il percorso parte dalla radice del progetto; non spostare main.py. In `run` specifichiamo 127.0.0.1 per mantenere l'ascolto locale. La CLI non sostituisce gli export della sezione precedente. Ctrl+C arresta il server.
+`fastapi-cli` riconosce l'oggetto `app` in `app/main.py` e avvia Uvicorn. Il percorso parte dalla radice del progetto; non spostare main.py. In `run` specifichiamo 127.0.0.1 per mantenere l'ascolto locale. Le variabili richieste devono essere presenti nel .env o esportate come nella sezione precedente. Ctrl+C arresta il server.
 
-La CLI e le sue dipendenze sono incluse e bloccate in requirements.txt: per installarle in una nuova virtualenv basta `python -m pip install -r requirements.txt`. Le dipendenze standard di Uvicorn includono anche python-dotenv, presente solo indirettamente: non viene usato per caricare .env. Non sono installati strumenti FastAPI Cloud.
+La CLI e le sue dipendenze sono incluse e bloccate in requirements.txt: per installarle in una nuova virtualenv basta `python -m pip install -r requirements.txt`. Le dipendenze standard di Uvicorn includono anche python-dotenv, ora usato direttamente da config.py per caricare .env. Non sono installati strumenti FastAPI Cloud.
 
 Un filtro in main.py scarta gli access log di Uvicorn, evitando la registrazione di URL/query anche quando la CLI riconfigura il logging. Restano i messaggi di avvio, arresto ed errore. Rimane disponibile anche l'avvio diretto:
 
@@ -94,7 +94,7 @@ Riferimento: [CLI FastAPI](https://fastapi.tiangolo.com/fastapi-cli/).
 2. Aprire [OpenAPI JSON](http://127.0.0.1:8000/openapi.json): risposta 200, tre percorsi `/api/v1/auth/login`, `/api/v1/auth/me` e `/api/v1/auth/logout`.
 3. Aprire [ReDoc](http://127.0.0.1:8000/redoc), disponibile tramite FastAPI.
 4. `GET /` e `GET /api/v1/students` restituiscono 404: non sono state aggiunte rotte provvisorie.
-5. Per un controllo negativo, fermare il server e lanciare `env -u JWT_ACCESS_SECRET fastapi run app/main.py --host 127.0.0.1 --port 8000`: avvio rifiutato con il nome della variabile mancante. La variabile della shell originale resta intatta.
+5. Per un controllo negativo, in assenza di JWT_ACCESS_SECRET anche nel .env, fermare il server e lanciare `env -u JWT_ACCESS_SECRET fastapi run app/main.py --host 127.0.0.1 --port 8000`: avvio rifiutato con il nome della variabile mancante. La variabile della shell originale resta intatta.
 
 Swagger/ReDoc usano risorse web CDN predefinite di FastAPI: il rendering richiede accesso a Internet; OpenAPI JSON è servito localmente. Le verifiche realmente eseguite e i limiti sono in docs/05-stato-lavori.md. Le prove delle future API saranno manuali con Postman.
 
