@@ -12,7 +12,7 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 ## Punto esatto di ripresa
 
-**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead e servizio create_student approvati, implementati e verificati direttamente. Prossimo: proporre la rotta POST /students con traduzione locale degli errori. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
+**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead, servizio create_student e router POST /students approvati, implementati e verificati direttamente. Il router ragazzi non è ancora collegato all'app. Prossimo: proporre il collegamento in app/api/v1/router.py. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -243,7 +243,11 @@ Approvato e creato app/services/student.py con create_student: for sugli ID dist
 
 Verifica diretta temporanea WSL/PostgreSQL riuscita: assegnazione a sé e ad altro educatore in entrambe le direzioni degli ID, omonimi, trim e default, risposta con soli campi pubblici e date con fuso, undici rifiuti (sette auth, ruolo attore, educatore assente/ruolo errato/inattivo), rollback su errore simulato dopo flush. Connessione amministrativa locale con SET LOCAL ROLE be_arkemis_app, Session legate a savepoint dentro transazione esterna annullata; confronto finale completo users/auth_sessions/students invariato e pool libero. Le sequenze possono avanzare anche con rollback. Nessuna lettura .env, password TCP, nuova libreria o file di test. Non è una verifica HTTP, di commit durevole o di concorrenza.
 
-Prossimo: proporre app/api/v1/routers/student.py con POST /students e conversione locale degli errori in 401/403/404/409, poi attendere approvazione. Collegamento del router da proporre separatamente; nessuna autorizzazione automatica alle altre funzioni.
+Approvato e creato app/api/v1/routers/student.py, identico alla proposta senza from None: POST /students con StudentCreate, require_educator, get_db, risposta 201 StudentRead e header X-Resource-Version; traduzione PermissionError in 401 con header Bearer e AppError forbidden/not_found/invalid_educator/inactive_resource in 403/404/409. AppError inattesi propagano; validazione 422 resta al gestore esistente.
+
+Verifica temporanea nella virtualenv WSL riuscita: import, OpenAPI del router isolato con POST/201/Bearer e schemi attesi, dipendenza require_educator, risposta/header e cinque conversioni degli errori tramite servizio sostituito soltanto in memoria, propagazione AppError inatteso. Confermata assenza di /api/v1/students nell'OpenAPI dell'app principale. Nessun accesso DB, lettura .env, nuova libreria o file di test. Non è una verifica HTTP o dei permessi reali.
+
+Prossimo: proporre il collegamento del router ragazzi in app/api/v1/router.py, poi attendere approvazione. Solo dopo il collegamento si potrà provare POST /api/v1/students via HTTP/Postman. Nessuna autorizzazione automatica alle altre funzioni.
 
 ## Versionamento riservato al proprietario
 
