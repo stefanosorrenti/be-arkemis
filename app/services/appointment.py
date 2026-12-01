@@ -1,0 +1,156 @@
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError
+from app.models import (
+    Appointment,
+    AppointmentStudent,
+    AuthSession,
+    Student,
+    User,
+)
+from app.schemas.appointment import (
+    AppointmentCreate,
+    AppointmentRead,
+    ParticipantRead,
+)
+from app.schemas.user import ActorRead, EducatorRead
+from app.services.auth_checks import check_actor, check_auth_session
+from app.services.student import check_assigned_educator
+
+
+def create_appointment(
+    db: Session,
+    data: AppointmentCreate,
+    identity: dict,
+) -> AppointmentRead:
+    ends_at = data.starts_at + timedelta(minutes=data.duration_minutes)
+
+    try:
+        with db.begin():
+            # 1. Lock the resources in a consistent order.
+            users = db.scalars(
+                select(User)
+                .where(User.id.in_([identity["user_id"], data.educator_id]))
+                .order_by(User.id)
+                .with_for_update()
+            ).all()
+
+            users_by_id = {user.id: user for user in users}
+
+            auth_session = db.get(
+                AuthSession,
+                identity["session_id"],
+                with_for_update=True,
+            )
+
+            students = db.scalars(
+                select(Student)
+                .where(Student.id.in_(data.student_ids))
+                .order_by(Student.id)
+                .with_for_update()
+            ).all()
+
+            # 2. Check access and selected resources.
+            actor = users_by_id.get(identity["user_id"])
+            check_actor(actor, identity)
+            check_auth_session(auth_session, actor)
+
+            if actor.role != "educator":
+                raise AppError(
+                    "forbidden",
+                    "Operazione non consentita.",
+                )
+
+            educator = users_by_id.get(data.educator_id)
+            check_assigned_educator(educator)
+
+            if len(students) != len(data.student_ids):
+                raise AppError(
+                    "not_found",
+                    "Uno o più ragazzi non sono stati trovati.",
+                )
+
+            for student in students:
+                if student.archived_at is not None:
+                    raise AppError(
+                        "inactive_resource",
+                        "Un ragazzo selezionato è archiviato.",
+                    )
+
+            # 3. Check students' overlapping appointments.
+            conflict = db.scalar(
+                select(Appointment.id)
+                .join(
+                    AppointmentStudent,
+                    AppointmentStudent.appointment_id == Appointment.id,
+                )
+                .where(
+                    AppointmentStudent.student_id.in_(data.student_ids),
+                    Appointment.status != "cancelled",
+                    Appointment.starts_at < ends_at,
+                    Appointment.ends_at > data.starts_at,
+                )
+                .limit(1)
+            )
+
+            if conflict is not None:
+                raise AppError(
+                    "appointment_overlap",
+                    "Un ragazzo ha già un appuntamento in questo intervallo.",
+                )
+
+            # 4. Save the appointment together with its participants.
+            appointment = Appointment(
+                educator_id=educator.id,
+                starts_at=data.starts_at,
+                ends_at=ends_at,
+                updated_by=actor.id,
+                participants=[
+                    AppointmentStudent(student_id=student.id)
+                    for student in students
+                ],
+            )
+
+            db.add(appointment)
+            db.flush()
+
+            result = AppointmentRead(
+                id=appointment.id,
+                educator=EducatorRead.model_validate(educator),
+                starts_at=appointment.starts_at,
+                ends_at=appointment.ends_at,
+                duration_minutes=data.duration_minutes,
+                status=appointment.status,
+                cancelled_at=appointment.cancelled_at,
+                session_id=None,
+                participants=[
+                    ParticipantRead(
+                        student_id=student.id,
+                        first_name=student.first_name,
+                        last_name=student.last_name,
+                        attendance=None,
+                    )
+                    for student in students
+                ],
+                created_at=appointment.created_at,
+                updated_at=appointment.updated_at,
+                updated_by=ActorRead.model_validate(actor),
+                outcome_updated_by=None,
+                outcome_updated_at=None,
+                version=appointment.version,
+            )
+
+    except IntegrityError as exc:
+        if exc.orig.diag.constraint_name == "ex_appointments_educator_time":
+            raise AppError(
+                "appointment_overlap",
+                "L'educatore ha già un appuntamento in questo intervallo.",
+            )
+
+        raise
+
+    return result

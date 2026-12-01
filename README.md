@@ -330,6 +330,31 @@ Disponibile PATCH /api/v1/subjects/{subject_id}: rinomina, disattivazione e riat
 7. **Body:** con header corrente, provare {}, {"name":null}, {"is_active":null}, {"name":" "}, nome oltre 100 caratteri, {"is_active":"false"}, {"is_active":0}, {"version":1} e {"first_used_at":null}: 422 con {"detail":"I dati inviati non sono validi."}. Rileggere e controllare che i dati siano invariati.
 8. **Autenticazione:** body/header validi senza Bearer o con token errato: 401 con WWW-Authenticate: Bearer. Logout: 204; PATCH con token revocato: 401. Al termine revocare anche la sessione del pedagogista usata nella prova.
 
+### Creazione appuntamenti — verifica Postman
+
+Disponibile POST /api/v1/appointments, collegata al router principale. Prove HTTP dell'assistente riuscite e controlli Postman confermati dal proprietario. Concorrenza ancora non verificata. Base URL: http://127.0.0.1:8000/api/v1. Riavviare il server se necessario e verificare POST /api/v1/appointments in /docs. Bearer dell'educatore, Body raw JSON, nessun X-Expected-Version. Le scritture dei cataloghi restano fuori demo.
+
+Preparare variabili numeriche educator_id e other_educator_id per due educatori attivi da GET /educators?is_active=true; student_id, second_student_id e third_student_id per tre ragazzi distinti attivi da GET /students, paginando se necessario. Non presumere ID demo fissi. Scegliere un intervallo libero; l'esempio usa una data passata, ammessa dal contratto. Le creazioni riuscite restano salvate; GET, PATCH e annullamento appuntamenti non sono ancora disponibili.
+
+```json
+{
+  "educator_id": {{educator_id}},
+  "starts_at": "2026-11-30T14:00:00+01:00",
+  "duration_minutes": 45,
+  "student_ids": [{{student_id}}, {{second_student_id}}]
+}
+```
+
+1. **Creazione:** POST {{base_url}}/appointments con il body sopra. Atteso 201, ID generato, status=scheduled, version=1 e header X-Resource-Version: 1. Inizio 13:00Z, fine 13:45Z; due partecipanti ordinati per ID con attendance=null; session_id, cancelled_at, outcome_updated_by e outcome_updated_at null. educator corrisponde all'incaricato; updated_by all'utente autenticato. Conservare risposta e ID. Se l'intervallo è già occupato, sceglierne un altro e adattare le prove successive.
+2. **Conflitti:** reinvio identico: 409. Stesso educatore/intervallo ma soltanto third_student_id: 409 per educatore. Educatore other_educator_id diverso, stesso intervallo e i ragazzi originali: 409 per ragazzo. Le richieste rifiutate non creano nuovi appuntamenti; le GET appuntamenti non sono ancora disponibili per rileggere i dati.
+3. **Consecutivi e risorse distinte:** stessi educatore/ragazzi, inizio 14:45+01:00 e durata 17: 201, fine 15:02+01:00 (14:02Z). Altra richiesta alle 14:00+01:00 con other_educator_id e soltanto third_student_id: 201, se queste risorse sono libere. Queste prove creano altri due appuntamenti. Per ripeterle scegliere intervalli liberi.
+4. **Riferimenti:** su un intervallo libero, educator_id positivo inesistente oppure uno student_id positivo inesistente: 404. Usare ad esempio 9223372036854775807, verificando che sia assente nei dati locali. Educatore inattivo da GET /educators?is_active=false oppure ragazzo archiviato da GET /students?state=archived: 409. Un ID pedagogista in educator_id dà 409; ricavarlo dal suo GET /auth/me. Non archiviare/disattivare risorse soltanto per preparare la prova.
+5. **Permessi:** con token pedagogista e body valido: 403. Ripristinare il token educatore per le prove successive.
+6. **Body invalidi:** provare separatamente {}, student_ids vuoto, duplicati o 21 elementi, un ID booleano/stringa/zero, educator_id oltre BIGINT, duration_minutes 14/481/"45"/true, starts_at senza fuso/numerico/null, o campi aggiuntivi status/ends_at/version. Atteso 422 con {"detail":"I dati inviati non sono validi."}. Anche un campo obbligatorio omesso dà 422.
+7. **Autenticazione:** body valido senza Authorization o con Bearer errato: 401 con WWW-Authenticate: Bearer. POST /auth/logout con il token educatore: 204; riutilizzarlo nella POST appuntamenti: 401. Logout anche della sessione pedagogista: 204. Le sessioni vengono revocate, non eliminate.
+
+Queste prove non verificano ancora la concorrenza. Le prove degli appuntamenti annullati saranno eseguibili via API quando verrà implementato l'annullamento; il servizio è già stato verificato direttamente su questo caso.
+
 ## Versionamento
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
