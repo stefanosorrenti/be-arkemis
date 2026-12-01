@@ -12,6 +12,8 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 ## Punto esatto di ripresa
 
+**Ultimo avanzamento cataloghi:** create_subject approvata, implementata e verificata direttamente; POST /subjects ancora assente. Prossimo intervento: proposta della rotta POST, da approvare prima delle modifiche. Le GET dei cataloghi hanno prove Postman già confermate.
+
 **Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale, account (elenco/creazione) e area ragazzi implementati. POST, lista, dettaglio e PATCH ragazzi hanno prove Postman confermate dal proprietario; per la PATCH confermati tutti gli undici gruppi. Mantenuta una sola PATCH per modifiche, riassegnazione e archiviazione/riattivazione, con versione attesa. Passo 6 avviato: schemi condivisi e GET di materie e tipologie implementati; tutti i sette gruppi di prove Postman delle due liste confermati dal proprietario. Prossimo intervento proposto: funzione di creazione delle voci, previa lettura di specifiche/codice e approvazione della proposta. Restano scritture dei cataloghi, agenda, presenze/attività e verifica finale, comprese le prove di concorrenza con le future operazioni agenda. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Procedere per piccole funzioni, file per file; nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
@@ -309,7 +311,11 @@ Verifica HTTP reale temporanea WSL/Uvicorn/PostgreSQL riuscita: 73 richieste com
 
 Il proprietario ha confermato riusciti tutti i sette gruppi di prove Postman su entrambe le GET dei cataloghi: lista predefinita e campi, stati/conteggi, paginazione, indicazione di eliminabilità, accesso pedagogista, parametri invalidi, autenticazione e logout/revoca. Sono esiti riferiti dal proprietario, distinti dalle prove HTTP dell'assistente; nessuna nuova prova eseguita in occasione della conferma. Le sessioni Postman restano nel database revocate. Liste dei cataloghi completate per i flussi verificati; non è conferma delle operazioni di scrittura o della concorrenza.
 
-README aggiornato con la conferma delle prove. Prossimo intervento proposto: funzione di creazione delle voci, sempre con codice semplice e approvazione prima delle modifiche. Nessuna autorizzazione automatica alle scritture dei cataloghi.
+Approvata e aggiunta create_subject in app/services/catalogs.py con gli import proposti e codice identico alla proposta. Transazione esplicita, blocco User prima di AuthSession, controlli condivisi check_actor/check_auth_session e ruolo educator. Creazione con nome validato da CatalogCreate e is_active=true; flush, risposta CatalogRead con can_delete=true per la nuova voce, ritorno dopo commit. IntegrityError sul solo vincolo uq_subjects_name_lower tradotto in AppError duplicate_catalog_name; altri vincoli propagano. Nessuna rotta POST aggiunta.
+
+Verifica diretta temporanea WSL/PostgreSQL riuscita: creazione con trim e risposta completa/default, duplicati identico/con maiuscole diverse/di voce inattiva, sette rifiuti auth, pedagogista rifiutato, rollback su errore simulato dopo flush e propagazione di un diverso IntegrityError. Connessione locale con SET LOCAL ROLE be_arkemis_app, dati temporanei e Session su savepoint dentro transazione esterna annullata; confronto completo users/auth_sessions/subjects invariato dopo rollback, pool libero. Le sequenze possono avanzare. Nessuna lettura .env, nuova dipendenza o file di test. Non è verifica HTTP/Postman, di commit durevole o di concorrenza. Stato Git iniziale pulito; nessuna operazione di versionamento eseguita.
+
+Prossimo intervento proposto: rotta POST /subjects, sempre con codice semplice e approvazione prima delle modifiche. Creazione delle tipologie e altre scritture ancora da proporre separatamente.
 
 ## Versionamento riservato al proprietario
 
