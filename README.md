@@ -251,9 +251,19 @@ Avviare il server con le variabili della propria shell e usare come base `http:/
 5. Provare una password errata di almeno 12 caratteri e l'account inattivo: 401 generico. Email non valida, password troppo corta o un campo JSON aggiuntivo: 422 con il solo messaggio generico. Profilo senza Bearer o con token malformato: 401. Dopo la scadenza di un token, il profilo deve restituire 401.
 6. Fare due login dello stesso utente e conservare separatamente i token: dopo il logout del primo, il secondo deve ancora consentire il profilo. Eseguire infine il logout del secondo.
 
-Le prove Postman creano vere righe auth_sessions; il logout le revoca, non le elimina. Nessuna rotta è riservata a un solo ruolo: il 403 sarà verificato via HTTP con i domini successivi, senza endpoint provvisori.
+Le prove Postman creano vere righe auth_sessions; il logout le revoca, non le elimina. Le sole rotte auth ammettono entrambi i ruoli; GET /users, ora disponibile, permette di verificare il 403 per l'educatore.
 
-Refresh rotante, cookie/Origin, cambio password personale e formato uniforme degli errori restano rinviati. AppError e gli schemi comuni rimangono inutilizzati. Il cambio password va ripreso prima dell'uso reale. Non iniziare automaticamente il passo 5.
+Refresh rotante, cookie/Origin, cambio password personale e formato uniforme degli errori restano rinviati. AppError e gli schemi di errore comuni rimangono inutilizzati; Page è usato dalle liste. Il cambio password va ripreso prima dell'uso reale. Le ulteriori implementazioni del passo 5 richiedono approvazione.
+
+### Liste utenti ed educatori — verifica Postman
+
+Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (entrambi i ruoli). Risposta: items, total filtrato prima della paginazione, limit e offset. Ordine: cognome, nome, ID. Prove HTTP reali completate dall'assistente; prova nell'interfaccia Postman da confermare.
+
+1. Con il Bearer di un pedagogista, richiedere entrambe le liste: 200. La lista utenti include entrambi i ruoli; quella educatori contiene soltanto id, first_name, last_name e is_active degli educatori.
+2. Con il Bearer di un educatore: /educators dà 200, /users dà 403.
+3. Provare ?is_active=true e ?is_active=false; senza filtro sono inclusi attivi e inattivi. Provare ?limit=1&offset=0 e poi offset=1: cambia la pagina, total conta tutti i risultati filtrati. Con offset=1000 e i dati demo, items è vuoto e total resta invariato.
+4. Provare ?limit=0, ?limit=101, ?offset=-1, ?is_active=invalid e ?q=Anna con il pedagogista: 422 generico. Anche role e altri parametri non previsti vengono rifiutati.
+5. Senza Bearer o con token malformato: 401. Al termine effettuare il logout delle sessioni usate.
 
 ## Versionamento
 
