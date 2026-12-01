@@ -1,12 +1,18 @@
 # API REST: contratti e priorità
 
-## Perimetro MVP aggiornato — 1 dicembre 2026
+## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
 
-Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
 
-Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
 
-Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+
+Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+
+Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
+
+Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
 
 Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; rotte login/profilo/logout implementate e verificate via HTTP, prova nell’interfaccia Postman ancora da eseguire.
 
@@ -194,7 +200,9 @@ Archiviazione solo esplicita tramite `{"is_archived":true}`. Il server registra 
 
 409 per riferimento non assegnabile, versione superata o appuntamenti scheduled futuri/in corso che impediscono l'archiviazione (ends_at > istante del controllo dopo i blocchi); 404 per riferimenti mancanti. La riassegnazione è possibile nello stesso PATCH della riattivazione. L'anagrafica archiviata rimane consultabile e correggibile; non è selezionabile per nuovi appuntamenti, ma resta nei propri incontri passati durante rettifiche storiche e registrazione tardiva delle presenze.
 
-## Appuntamenti — P0
+## Appuntamenti — MVP FLUSSO BASIC
+
+Nel BASIC sono inclusi GET lista/dettaglio, POST, PATCH scheduled, cancellation e outcome. Le due righe correction e DELETE della matrice seguente sono progettazione futura, escluse dalla demo; le correzioni delle presenze via outcome restano incluse.
 
 | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|
@@ -223,9 +231,9 @@ AppointmentRead: id, educator (EducatorRead), starts_at, ends_at, duration_minut
 
 Annullamento consentito da scheduled; ripeterlo su cancelled con versione corrente è idempotente e conserva cancelled_at originale. Con una vecchia versione dà 409 stale_version. completed/no_show: 409 invalid_appointment_state. Nessun ripristino.
 
-Eliminazione solo scheduled senza sessione, per inserimento errato. Verifica X-Expected-Version, elimina prima le partecipazioni e poi l'appuntamento nella stessa transazione con blocco e ricontrollo. Nessuna cancellazione dei ragazzi. Gli altri stati danno 409. Una seconda DELETE su una risorsa già eliminata dà 404.
+DELETE appuntamento rinviata oltre il BASIC. Contratto futuro: eliminazione solo scheduled senza sessione, per inserimento errato. Verifica X-Expected-Version, elimina prima le partecipazioni e poi l'appuntamento nella stessa transazione con blocco e ricontrollo. Nessuna cancellazione dei ragazzi. Gli altri stati danno 409. Una seconda DELETE su una risorsa già eliminata dà 404.
 
-### Rettifica storica — P0
+### Rettifica storica — rinviata oltre il BASIC
 
 PATCH /appointments/{appointment_id}/correction richiede X-Expected-Version e AppointmentCorrection: almeno uno fra starts_at, duration_minutes (15–480) ed educator_id. Nessun NULL; student_ids, status, ends_at e autori non sono accettati (422). Consentita solo per completed/no_show; scheduled/cancelled danno 409 invalid_appointment_state. È una correzione esplicita, non una riapertura o riprogrammazione.
 
@@ -265,7 +273,9 @@ OutcomeRead: appointment_id, status (completed/no_show), session_id (intero o nu
 
 Errori: 422 per struttura, durata, duplicati, header o elenco presenze incompleto; 404 per riferimenti inesistenti; 409 per versione superata, sovrapposizioni, stato incompatibile, attività che impediscono la correzione o conclusione anticipata. Il rifiuto per risorse inattive riguarda creazione/nuove assegnazioni ordinarie, non le eccezioni storiche sopra definite. Appuntamenti cancellati non occupano l'intervallo. I conflitti sono verificati anche con richieste concorrenti, secondo 03-database.md.
 
-## Cataloghi — P0 salvo lettura singola
+## Cataloghi — sole liste nel MVP FLUSSO BASIC
+
+Per la demo si usano GET /subjects e GET /activity-types e dati precompilati. POST/PATCH già implementate restano disponibili ma sono escluse dal percorso richiesto; non si completano PATCH tipologie o DELETE. La matrice sotto conserva il contratto originario: le etichette P0 delle scritture non sono obblighi del BASIC.
 
 La stessa matrice vale per `/subjects` e `/activity-types`. L'ID nel path identifica una voce del rispettivo catalogo.
 
@@ -283,7 +293,9 @@ Esempi: creazione `{"name":"Matematica"}`; disattivazione `{"is_active":false}`;
 
 Eliminazione solo se first_used_at è NULL e non esistono riferimenti: per subjects da attività e documenti, per activity_types dalle sole attività. Altrimenti 409 catalog_already_used, dopo la verifica della versione attesa. can_delete è un suggerimento per il client, non sostituisce il controllo transazionale. Cancellare o riclassificare tutti i documenti/attività non azzera first_used_at. Anche un documento non associato a ragazzi rende utilizzata la materia. 409 anche per nome duplicato.
 
-## Attività e storico — P0 salvo dettaglio singolo
+## Attività svolte e storico — CRUD incluso nel MVP FLUSSO BASIC
+
+Sono richieste tutte le quattro operazioni P0 della matrice seguente. GET /activities con filtri session_id/student_id fornisce i dettagli e lo storico; il dettaglio singolo P1 resta rinviato. Queste attività sono distinte dalle tipologie precompilate.
 
 | Priorità | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|---|

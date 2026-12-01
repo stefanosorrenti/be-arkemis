@@ -1,14 +1,20 @@
 # Specifiche funzionali dello studio pedagogico
 
-## Perimetro MVP aggiornato — 1 dicembre 2026
+## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
 
-Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
 
-Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
 
-Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
 
-Stato: requisiti validati con successiva riduzione del passo 4 approvata il 30 novembre 2026: primo traguardo di autenticazione essenziale; refresh, cambio password personale e formato uniforme degli errori rinviati. I requisiti degli altri domini restano invariati.
+Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+
+Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
+
+Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+
+Stato: requisiti validati con successiva riduzione del passo 4 approvata il 30 novembre 2026: primo traguardo di autenticazione essenziale; refresh, cambio password personale e formato uniforme degli errori rinviati. Il perimetro corrente dei domini è quello del MVP FLUSSO BASIC sopra definito.
 
 ## Scopo e riferimento operativo
 
@@ -79,7 +85,7 @@ La modifica ordinaria di orario, durata, educatore e partecipanti è consentita 
 
 Prima di archiviare un ragazzo o disattivare un educatore occorre risolvere gli appuntamenti scheduled futuri o in corso, annullandoli, riassegnandoli o modificandone i partecipanti senza lasciare appuntamenti vuoti. Il criterio preciso è status = scheduled e ends_at > istante del controllo, preso dal server dopo i blocchi necessari. Anche un incontro già iniziato impedisce l'operazione. A ends_at uguale o precedente a tale istante non la impedisce; gli esiti passati ancora da registrare possono essere completati successivamente da un educatore attivo. Le operazioni vanno coordinate con le nuove prenotazioni per evitare conflitti simultanei.
 
-### Correzione di data, orario o educatore di incontri conclusi
+### Correzione di data, orario o educatore di incontri conclusi — rinviata oltre il BASIC
 
 Un educatore attivo può rettificare esplicitamente starts_at (data e ora), durata ed educatore di un appuntamento completed o no_show. La correzione è distinta dalla riprogrammazione ordinaria; non richiede che la sessione sia vuota e non elimina le attività. Partecipanti, presenze, stato, identità dell'appuntamento e della sessione esistente rimangono invariati. Gli appuntamenti cancelled non ammettono questa operazione.
 
@@ -123,6 +129,8 @@ Il registro permette di consultare lo storico delle attività di ciascun ragazzo
 
 ## Cataloghi di materie e tipologie
 
+Nel BASIC entrambi i cataloghi sono precompilati e selezionabili; la loro gestione descritta sotto resta progetto futuro o codice già disponibile fuori demo. Il primo utilizzo continua a essere registrato dalle operazioni sulle attività.
+
 Materie scolastiche e tipologie di attività sono due cataloghi condivisi. Le materie classificano sia attività sia documenti; le tipologie riguardano soltanto le attività. L'educatore seleziona una voce esistente oppure ne crea una nuova, disponibile anche nelle sessioni successive e agli altri educatori. La descrizione dell'attività resta un testo libero specifico dell'incontro. Si riutilizzano le voci di catalogo, non le attività svolte in precedenza.
 
 Gli educatori possono creare, rinominare e disattivare le voci; i pedagogisti possono solo consultarle. I nomi non possono essere vuoti o duplicati senza distinzione tra maiuscole e minuscole. La disattivazione impedisce nuove selezioni, ma conserva i collegamenti storici. Una rinomina si riflette anche nelle attività precedenti: se cambia il significato occorre creare una nuova voce.
@@ -159,16 +167,16 @@ Solo materie attive possono essere attribuite ex novo. Una materia disattivata r
 
 Tutti gli educatori possono modificare ed eliminare i file condivisi, coerentemente con la gestione condivisa dei dati dei ragazzi.
 
-## Flussi principali
+## Flusso della demo BASIC
 
-1. Il pedagogista gestisce l'account dell'educatore.
-2. Un educatore registra un ragazzo e ne indica l'educatore di riferimento.
-3. Un educatore prepara un appuntamento individuale o di gruppo selezionando ragazzi già registrati, operatore, data e durata. Salva appuntamento e partecipazioni insieme; il sistema verifica i conflitti. Presenze inizialmente non registrate, nessuna sessione o attività.
-4. Se l'incontro viene annullato, rimane nello storico senza sessione. Dalla fine dell'incontro l'educatore invia tutte le presenze: almeno un presente crea automaticamente la sessione e completed; tutti assenti produce no_show senza sessione.
-5. Subito dopo o in un secondo momento si apre lo stesso incontro e si aggiungono attività per i presenti. Esempio: Marco presente e Giulia assente; gli esercizi di matematica possono essere attribuiti a Marco, non a Giulia. Se entrambi fossero presenti, una sola attività potrebbe riguardarli entrambi.
-6. Eventuali errori si correggono con le regole di presenza e di rettifica storica sopra descritte. Una versione superata blocca il salvataggio; autore e data dell'ultima modifica sono visibili.
-7. Un educatore carica materiali, sceglie facoltativamente una materia e li associa ai ragazzi. Educatori e pedagogisti li consultano raggruppati per materia, inclusa la sezione «Senza materia», e possono scaricarli.
-8. Il personale consulta appuntamenti e storico dei ragazzi. Quando un ragazzo lascia lo studio, un educatore lo archivia dopo aver risolto gli appuntamenti scheduled futuri o in corso.
+1. Accedere come educatore con un account demo; registrare un ragazzo e assegnargli l'educatore di riferimento.
+2. Creare un appuntamento individuale o di gruppo scegliendo ragazzi, educatore, data e durata. Appuntamento e partecipazioni vengono salvati insieme, con controllo dei conflitti.
+3. Consultare e modificare l'appuntamento scheduled; mostrare l'annullamento su un appuntamento separato, conservandolo nello storico.
+4. Per un incontro già terminato, registrare tutte le presenze: almeno un presente crea la sessione e completed; tutti assenti produce no_show senza sessione. Nessuna sessione manuale o chiusura automatica.
+5. Aggiungere attività ai presenti, selezionando materia e tipologia precompilate e inserendo una descrizione. Modificare contenuto/attribuzioni ed eliminare un'attività di prova.
+6. Correggere le presenze secondo le regole concordate: non rendere assente chi ha attività attribuite; per passare a tutti assenti occorre una sessione vuota. Nessuna eliminazione automatica delle attività.
+7. Consultare le attività per sessione e lo storico del ragazzo, anche come pedagogista in sola lettura. Mostrare rifiuto delle versioni superate e dei permessi insufficienti.
+8. Mostrare archiviazione/riattivazione del ragazzo già implementate, rispettando il blocco se esistono appuntamenti scheduled futuri o in corso.
 
 ### Esempi di correzione delle presenze
 
@@ -194,7 +202,7 @@ Restano i limiti già stabiliti per nome/cognome (100 caratteri ciascuno), indir
 
 ## Perimetro e motivazioni
 
-La prima versione include anagrafiche, assegnazioni, account e permessi, agenda, presenze, registro attività, documenti e archiviazione. Mira a rendere rapidamente reperibili appuntamenti, materiali e storico senza introdurre complessità non necessarie al progetto di corso.
+La demo BASIC include ragazzi, assegnazioni, autenticazione e permessi, agenda essenziale, presenze/sessioni e CRUD delle attività svolte. Cataloghi precompilati; nessun flusso PDF.
 
 Sono esclusi pagamenti, importazione di dati pregressi, account delle famiglie, gestione delle stanze, ricorrenze, editor di mappe e valutazioni specialistiche. La scheda valutativa è facoltativa e futura.
 
@@ -206,11 +214,12 @@ Le regole per un eventuale impiego reale, comprese durata di conservazione ed el
 
 ## Priorità di realizzazione
 
-P0 identifica l'MVP necessario ai flussi concordati; P1 identifica comodità implementabili successivamente. La classificazione completa delle rotte e dei filtri è in 04-api.md e sostituisce la precedente proposta di implementare subito tutti i filtri.
+1. Agenda: creazione con partecipanti, elenco/dettaglio, modifica scheduled e annullamento.
+2. Esito, presenze e sessioni automatiche con le correzioni già concordate.
+3. Attività svolte: creazione, consultazione/storico, modifica ed eliminazione.
+4. Verifica integrata del flusso completo e dei vincoli.
 
-Il primo traguardo del passo 4 comprende autenticazione essenziale senza refresh. Il perimetro originario completo resta da riprendere per le parti rinviate. Gli altri requisiti P0 comprendono gestione account, anagrafiche e archiviazione esplicita, agenda con conflitti, presenze e correzioni consentite, rettifica di data/orario/durata/educatore degli incontri conclusi, attività e storico per ragazzo, cataloghi, PDF, loro associazioni e classificazione/raggruppamento per materia. Controllo delle versioni, tracciabilità minima, limiti approvati, permessi e vincoli di integrità restano obbligatori.
-
-P1 comprende principalmente endpoint di sola lettura duplicati da altre risposte e filtri aggiuntivi (materia e tipologia delle attività, operatore, autore del documento, ricerche accessorie). I filtri per materia e senza materia dei documenti sono invece P0, a supporto del raggruppamento approvato. Le funzionalità concordate non vengono eliminate: si rinviano solo modalità aggiuntive di consultazione. La scheda valutativa rimane un'estensione fuori MVP.
+Ragazzi e letture dei cataloghi sono già pronti. Le scritture dei cataloghi restano fuori demo; le operazioni già realizzate non vengono rimosse. PDF, DELETE appuntamenti, rettifiche storiche dell'orario/educatore, ampliamenti account/auth e P1 sono rinviati. Permessi, versioni, tracciabilità, transazioni e limiti restano necessari per ogni operazione inclusa.
 
 ## Documentazione e fasi successive
 

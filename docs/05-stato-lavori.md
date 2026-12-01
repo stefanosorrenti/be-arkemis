@@ -1,20 +1,36 @@
 # Stato dei lavori e istruzioni di ripresa
 
-## Perimetro MVP aggiornato — 1 dicembre 2026
+## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
 
-Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
 
-Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
 
-Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Anagrafica ragazzi completata per i flussi verificati; prossimo lavoro proposto: cataloghi, con codice file per file e approvazione prima delle modifiche.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+
+Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+
+Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
+
+Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
 
 Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
 
 ## Punto esatto di ripresa
 
-**Ultimo avanzamento cataloghi:** GET dei due cataloghi e POST /subjects con prove Postman confermate. create_activity_type e POST /activity-types approvate, implementate e verificate via HTTP; prossima attività: prove Postman della creazione tipologie. Modifica/disattivazione/riattivazione ed eliminazione dei cataloghi ancora da proporre e approvare.
+**Punto corrente: MVP FLUSSO BASIC approvato.** Ragazzi completati con prove Postman confermate. GET e POST dei due cataloghi già verificate anche in Postman; PATCH materie implementata e verificata via HTTP, Postman non confermato e ora fuori dal percorso demo. Le scritture esistenti dei cataloghi restano disponibili. Il lavoro sui cataloghi si ferma qui.
 
-**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale, account (elenco/creazione) e area ragazzi implementati. POST, lista, dettaglio e PATCH ragazzi hanno prove Postman confermate dal proprietario; per la PATCH confermati tutti gli undici gruppi. Mantenuta una sola PATCH per modifiche, riassegnazione e archiviazione/riattivazione, con versione attesa. Passo 6 avviato: schemi condivisi e GET di materie e tipologie implementati; tutti i sette gruppi di prove Postman delle due liste confermati dal proprietario. Prossimo intervento proposto: funzione di creazione delle voci, previa lettura di specifiche/codice e approvazione della proposta. Restano scritture dei cataloghi, agenda, presenze/attività e verifica finale, comprese le prove di concorrenza con le future operazioni agenda. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Procedere per piccole funzioni, file per file; nessuna modifica Python prima della relativa approvazione.
+**Prossimo file da proporre: app/schemas/appointment.py, iniziando da AppointmentCreate.** Agenda, presenze/sessioni e attività svolte hanno tabelle e modelli, ma non ancora schemi, servizi o rotte. Non confondere Activity con ActivityType. Il nuovo piano è approvato; il codice resta da mostrare e approvare file per file.
+
+| Priorità | Blocco | Stato e lavoro richiesto |
+|---|---|---|
+| Base pronta | Auth, account essenziali, ragazzi, lettura cataloghi | Riutilizzare; niente nuove funzioni per sbloccare la demo |
+| 1 | Agenda | Creazione con ragazzi, elenco/dettaglio, modifica scheduled e annullamento; permessi, versioni, limiti e conflitti |
+| 2 | Esito e sessioni | Presenze complete, completed/no_show, sessione automatica e correzioni/rimozione della sessione vuota secondo contratto |
+| 3 | Attività svolte | Creazione, lista per sessione/ragazzo, modifica ed eliminazione, attribuzioni ai presenti, materie/tipologie attive e versioni padre/attività |
+| 4 | Verifica integrata | Percorso Postman completo, due ruoli, conflitti, versioni, correzioni e storico; concorrenza pertinente ancora da verificare |
+
+La riduzione aggiorna soltanto pianificazione e documentazione: nessun codice o dato modificato, nessun nuovo test eseguito per applicarla. Le modifiche applicative già presenti della PATCH materie sono preservate. Dettagli storici sotto: i vecchi “prossimi passi” relativi ai cataloghi sono superati da questo punto di ripresa.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -22,7 +38,7 @@ Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazi
 
 ## Contesto e riferimenti autorevoli
 
-Backend REST MVP/P0 per un solo studio pedagogico: ragazzi, appuntamenti, presenze, attività e PDF; educatori e pedagogisti con permessi distinti. Frontend React e P1 rinviati.
+Backend REST MVP FLUSSO BASIC: ragazzi, appuntamenti, presenze/sessioni e attività svolte; cataloghi precompilati ed educatori/pedagogisti con permessi distinti. PDF, frontend React e P1 rinviati.
 
 - [01-funzionalita.md](01-funzionalita.md): requisiti e regole operative.
 - [02-architettura-tecnica.md](02-architettura-tecnica.md): stack, responsabilità e piano approvato, in particolare sezione 13.
@@ -325,7 +341,17 @@ Approvate contestualmente funzione, rotta, eventuale collegamento e preparazione
 
 Verifica HTTP reale temporanea WSL/Uvicorn/PostgreSQL riuscita: 25 richieste complessive, OpenAPI POST con 201/Bearer, login dei due ruoli, creazione con trim/default/header, commit letto da connessione distinta e rilettura della voce tramite GET per entrambi i ruoli; nome uguale a una materia ammesso; duplicati identico/maiuscole/spazi e tipologia inattiva rifiutati; pedagogista 403; otto body invalidi 422 generico; token assente/errato/revocato 401 e logout. Nessun override delle dipendenze; configurazione temporanea senza lettura .env, SET LOCAL ROLE be_arkemis_app a ogni transazione. Una materia e una tipologia temporanee e due sessioni auth salvate e poi rimosse selettivamente tramite nome univoco UUID e UUID sessione; confronto completo users/subjects/activity_types/auth_sessions invariato dopo pulizia, server arrestato, pool libero. Sequenze avanzate. Nessuna nuova dipendenza o file di test. Non è verifica Postman o di concorrenza. Preservate le modifiche già in staging del proprietario, senza operazioni di versionamento.
 
-README aggiornato con le prove Postman della creazione tipologie, da confermare dal proprietario. Dopo la conferma, proporre le modifiche dei cataloghi, sempre file per file e previa approvazione del codice.
+Il proprietario ha confermato riusciti tutti i sette gruppi di prove Postman di POST /activity-types: creazione/campi/header, persistenza e lettura per entrambi i ruoli, duplicati, indipendenza dei cataloghi, permessi, body invalidi e autenticazione/logout/revoca. Sono esiti riferiti dal proprietario, distinti dalle prove HTTP dell'assistente; nessuna nuova prova eseguita in occasione della conferma. Le tipologie create in Postman restano salvate. POST /activity-types completata per i flussi verificati; concorrenza non verificata.
+
+Approvata e aggiunta update_subject in app/services/catalogs.py, identica alla proposta: controlli account/sessione/ruolo, blocchi User/AuthSession/Subject, verifica versione prima di ogni modifica, campi inviati soltanto, incremento singolo di versione/updated_at solo per cambiamenti effettivi. Nome duplicato tradotto tramite uq_subjects_name_lower; risposta con can_delete calcolato da primo utilizzo e assenza di riferimenti. Primo utilizzo e collegamenti storici conservati.
+
+Aggiunta contestualmente PATCH /subjects/{subject_id} con gli import necessari in app/api/v1/routers/catalogs.py, nell'ambito dell'approvazione del collegamento e delle prove Postman. CatalogUpdate, require_educator, get_expected_version, risposta 200 CatalogRead e X-Resource-Version; errori 401/403/404/409 e validazione 422 esistente. ID positivo entro BIGINT tramite Path, secondo contratto generale; l'eccezione già concordata per gli ID ragazzi resta limitata ai ragazzi. Router cataloghi già collegato: router.py invariato.
+
+Verifica HTTP reale temporanea WSL/Uvicorn/PostgreSQL riuscita in 43 richieste complessive: OpenAPI, creazione di due materie temporanee, rinomina/trim, no-op e timestamp/versione invariati, versione superata anche a payload identico, disattivazione/ripetizione/riattivazione con rinomina, duplicati attivi e inattivi con rollback dell'intera modifica, pedagogista 403, risorsa assente 404, quattro ID invalidi, sei header invalidi/mancanti, nove body invalidi, token assente/errato/revocato, primo utilizzo simulato sulla sola materia temporanea con incremento versione e successiva disattivazione senza azzerarlo, rilettura GET e logout. Il primo tentativo si è fermato su un'aspettativa errata della prova: gli spazi iniziali dell'header sono normalizzati dal trasporto HTTP; ripetuto senza quel caso con esito positivo, senza modifica al codice applicativo. Entrambi i tentativi hanno eseguito la pulizia.
+
+Nessun override delle dipendenze; configurazione temporanea senza lettura .env, SET LOCAL ROLE be_arkemis_app a ogni transazione. Dati di prova realmente salvati e poi rimossi selettivamente per ID/UUID; confronto completo users/subjects/auth_sessions invariato dopo ogni pulizia, server arrestato, pool libero. Sequenze avanzate. Nessuna nuova dipendenza o file di test. Non è verifica Postman, di concorrenza o delle future operazioni che registrano il primo utilizzo. Preservate le modifiche documentali già presenti; nessuna operazione di versionamento eseguita.
+
+README conserva gli otto gruppi di prove Postman della PATCH materie, non confermati. Con la successiva approvazione del MVP FLUSSO BASIC queste prove e il completamento delle scritture dei cataloghi sono esclusi dalla demo. Prossimo passo corrente: proposta di AppointmentCreate; nessuna rimozione o disabilitazione del codice dei cataloghi.
 
 ## Versionamento riservato al proprietario
 

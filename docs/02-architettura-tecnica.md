@@ -1,12 +1,18 @@
 # Architettura tecnica e piano di implementazione
 
-## Perimetro MVP aggiornato — 1 dicembre 2026
+## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
 
-Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
 
-Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
 
-Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+
+Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+
+Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
+
+Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
 
 Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 30 novembre 2026 (perimetro auth ridotto approvato; refresh/cookie e cambio password personale rinviati). Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
 
@@ -362,20 +368,20 @@ Per i documenti verificare anche classificazione/upload contro disattivazione o 
 
 ## 13. Ordine di realizzazione approvato
 
-Il proprietario ha approvato questo piano e il metodo di lavoro per ciascun passo il 25 novembre 2026. Il piano sostituisce l'ordine precedente. La conferma del 25 novembre riguardava la pianificazione. Il 27 novembre sono stati autorizzati e completati i passi 1–3; ogni passo successivo richiede una nuova conferma. Tutti i blocchi funzionali sotto indicati riguardano P0; filtri e rotte P1 restano rinviati.
+Il piano originario del 25 novembre è aggiornato dal MVP FLUSSO BASIC approvato il 1 dicembre 2026. Si riutilizzano i passi completati e si passa direttamente all'agenda. Il metodo file per file resta invariato; approvazione del piano e approvazione del codice sono distinte.
 
-| Passo | Contenuto | Risultato osservabile e motivo dell'ordine |
+| Priorità | Blocco | Lavoro e criterio di completamento |
 |---|---|---|
-| 1. Ambiente e base FastAPI | Verificare Python/WSL e PostgreSQL esistenti, predisporre venv/pip e requirements.txt, app minima, configurazione os.environ e struttura essenziale | L'app parte e la documentazione OpenAPI si apre; impostazioni indispensabili controllate. Nessun modulo di dominio ancora necessario |
-| 2. SQL iniziale e dati fittizi | Preparare sql/init.sql per le 12 tabelle, btree_gist, vincoli, versioni, autori, limiti e INSERT coerenti; account demo dei due ruoli con hash pwdlib | Database inizializzato esplicitamente, ispezionabile da VS Code. L'intero schema è disponibile prima delle API e non richiede migrazioni |
-| 3. Collegamento e modelli SQLAlchemy | Engine, Session, modelli e relazioni corrispondenti alle 12 tabelle; gestione di base delle transazioni | I modelli leggono i dati demo esistenti. SQLAlchemy usa lo schema SQL, non lo ricrea. Le relazioni necessarie ai controlli sono già disponibili |
-| 4. Autenticazione e autorizzazione — primo traguardo essenziale | Login, access JWT 60 minuti, profilo, logout Bearer con revoca, dipendenze E/P ed errori standard FastAPI. Refresh/cookie, cambio password personale e formato ErrorRead rinviati | Postman verifica login, profilo, revoca, scadenza e permessi. I controlli di sicurezza restano necessari; il perimetro originario non è interamente concluso |
-| 5. Account essenziali e ragazzi | Elenco e creazione educatori completati; anagrafiche ragazzi, assegnazioni, versioni, archiviazione e riattivazione dei ragazzi | Completare ragazzi con entrambi i ruoli; controlli sugli appuntamenti scheduled futuri e in corso per archiviazione ragazzi |
-| 6. Materie e tipologie | Elenchi, creazione, rinomina, disattivazione/riattivazione, cancellazione solo se mai usate | Materie utilizzabili da attività e documenti, tipologie dalle sole attività; cancellazione controlla entrambe le tabelle per le materie |
-| 7. Agenda | Appuntamenti, partecipanti 1–20, durata 15–480, calendario, conflitti, modifica scheduled, annullamento, eliminazione errori, rettifica storica completed/no_show, versioni e autori | Verifica conflitti e rettifiche anche con attività demo, risorse oggi inattive, fine già trascorsa e blocco archiviazione/disattivazione durante incontri |
-| 8. Esito, sessioni e attività | Presenze complete, correzioni completed/no_show, creazione/rimozione sessione vuota, attività condivise fino a 5.000 caratteri, versioni e tracciabilità | Flusso completo; correzioni dipendono dalle attività del ragazzo. Verificare versione padre, esito persistente dopo rimozione sessione e primo utilizzo cataloghi |
-| 9. Documenti PDF — escluso dal MVP | Progettazione conservata per il futuro; nessuna implementazione richiesta | Saltare questo passo e passare alla verifica finale del perimetro ridotto |
-| 10. Verifica manuale e consegna MVP | Percorso completo Postman con entrambi i ruoli, coerenza SQL/ORM/API, istruzioni README e documentazione aggiornata | Backend avviabile e dimostrabile; nessuna suite automatica, Docker o migrazione introdotti. P1 solo dopo completamento P0 |
+| Completato | Passi 1–4: base tecnica, SQL/demo, ORM e auth essenziale | Riutilizzare; funzioni auth rinviate restano fuori perimetro |
+| Completato | Passo 5: account essenziali e ragazzi | Flussi ragazzi verificati in Postman; riutilizzare lettura educatori e account demo |
+| Sufficiente per la demo | Passo 6: cataloghi | GET materie/tipologie e dati precompilati disponibili; scritture esistenti conservate ma escluse dalla demo, sviluppo sospeso |
+| 1 | Passo 7: agenda | POST con ragazzi, GET lista/dettaglio, PATCH scheduled, annullamento; limiti, conflitti, versioni e tracciabilità. DELETE appuntamenti e correction rinviate |
+| 2 | Passo 8a: esito e sessioni | Presenze complete da fine incontro, completed/no_show, sessione automatica; correzioni, protezione delle attribuzioni e rimozione della sola sessione vuota via outcome |
+| 3 | Passo 8b: attività svolte | POST, GET lista per sessione/ragazzo, PATCH e DELETE; soli presenti, cataloghi attivi, primo utilizzo, versioni padre/attività e autori |
+| Rinviato | Passo 9: PDF | Nessun lavoro per la demo; progettazione conservata |
+| 4 | Passo 10: verifica integrata | Demo completa in Postman, due ruoli, errori, conflitti, versioni, correzioni, storico e concorrenza pertinente; documentazione finale |
+
+Primo intervento: proporre AppointmentCreate in app/schemas/appointment.py. Non creare in anticipo moduli vuoti. Le prove delle correzioni delle presenze che dipendono dalle attività saranno completate dopo il passo 8b. In demo usare un appuntamento già terminato per registrare l'esito, senza allentare il controllo ends_at.
 
 ### Quattro blocchi essenziali approvati — 30 novembre 2026
 

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -11,7 +13,12 @@ from app.models import (
     Subject,
     User,
 )
-from app.schemas.catalog import CatalogCreate, CatalogListParams, CatalogRead
+from app.schemas.catalog import (
+    CatalogCreate,
+    CatalogListParams,
+    CatalogRead,
+    CatalogUpdate,
+)
 from app.schemas.common import Page
 from app.services.auth_checks import check_actor, check_auth_session
 
@@ -129,6 +136,115 @@ def create_activity_type(
             raise AppError(
                 "duplicate_catalog_name",
                 "Esiste già una tipologia di attività con questo nome.",
+            )
+
+        raise
+
+    return result
+
+
+def update_subject(
+    db: Session,
+    subject_id: int,
+    data: CatalogUpdate,
+    expected_version: int,
+    identity: dict,
+) -> CatalogRead:
+    changes = data.model_dump(exclude_unset=True)
+
+    try:
+        with db.begin():
+            # 1. Check the user and authentication session.
+            actor = db.get(
+                User,
+                identity["user_id"],
+                with_for_update=True,
+            )
+
+            check_actor(actor, identity)
+
+            auth_session = db.get(
+                AuthSession,
+                identity["session_id"],
+                with_for_update=True,
+            )
+
+            check_auth_session(auth_session, actor)
+
+            if actor.role != "educator":
+                raise AppError(
+                    "forbidden",
+                    "Operazione non consentita.",
+                )
+
+            # 2. Lock the subject and check its version.
+            subject = db.get(
+                Subject,
+                subject_id,
+                with_for_update=True,
+            )
+
+            if subject is None:
+                raise AppError(
+                    "not_found",
+                    "Materia non trovata.",
+                )
+
+            if subject.version != expected_version:
+                raise AppError(
+                    "stale_version",
+                    "La materia è stata modificata. Ricarica i dati.",
+                )
+
+            # 3. Apply only actual changes.
+            changed = False
+
+            for field, value in changes.items():
+                if getattr(subject, field) != value:
+                    setattr(subject, field, value)
+                    changed = True
+
+            if changed:
+                subject.version += 1
+                subject.updated_at = datetime.now(UTC)
+                db.flush()
+
+            # 4. Check whether the subject can be deleted.
+            can_delete = False
+
+            if subject.first_used_at is None:
+                has_activities = (
+                    select(Activity.id)
+                    .where(Activity.subject_id == subject.id)
+                    .exists()
+                )
+
+                has_documents = (
+                    select(Document.id)
+                    .where(Document.subject_id == subject.id)
+                    .exists()
+                )
+
+                can_delete = db.scalar(
+                    select(and_(~has_activities, ~has_documents))
+                )
+
+            result = CatalogRead(
+                id=subject.id,
+                name=subject.name,
+                is_active=subject.is_active,
+                first_used_at=subject.first_used_at,
+                can_delete=can_delete,
+                created_at=subject.created_at,
+                updated_at=subject.updated_at,
+                version=subject.version,
+            )
+
+    except IntegrityError as exc:
+        if exc.orig.diag.constraint_name == "uq_subjects_name_lower":
+            raise AppError(
+                "duplicate_catalog_name",
+                "Esiste già una materia con questo nome.",
             )
 
         raise

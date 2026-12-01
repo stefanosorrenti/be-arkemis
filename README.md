@@ -1,18 +1,36 @@
 # be-arkemis
 
-## Perimetro MVP aggiornato — 1 dicembre 2026
+## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
 
-Decisione del proprietario per ridurre i tempi: account educatori limitati a elenco e creazione, con GET /educators per la selezione. Modifica, disattivazione/riattivazione e reset password degli account sono fuori MVP. L'intera area documenti PDF è fuori MVP: upload, download, sostituzione, eliminazione, associazioni, classificazione, filtri, storage e relative prove.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
 
-Restano invariati ragazzi (incluse archiviazione/riattivazione e assegnazioni), materie e tipologie, agenda, presenze e attività, con permessi, versioni, vincoli e verifica finale. Le precedenti decisioni sulle funzioni auth rinviate restano valide. I dettagli delle funzioni escluse sono conservati come progetto futuro: le precedenti etichette P0 e i casi di accettazione riferiti a esse non sono requisiti dell'MVP corrente. Questa decisione prevale sui riepiloghi precedenti.
+Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
 
-Nessuna rimozione di tabelle, modelli, dati, configurazione o dipendenze già presenti. Restano i controlli sugli account inattivi e le eccezioni storiche; non si aggiunge una procedura alternativa di amministrazione account. I cataloghi conservano i vincoli sui riferimenti esistenti, anche documentali, senza implementare flussi PDF. Il prossimo lavoro è l'anagrafica ragazzi, con proposta del codice file per file e approvazione prima delle modifiche.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+
+Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+
+Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
+
+Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
 
 Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md](docs/05-stato-lavori.md); specifiche autorevoli in docs/01–04. Presentazione.md è un riepilogo personale.
 
+## Priorità della demo BASIC
+
+| Ordine | Lavoro | Stato |
+|---|---|---|
+| Base pronta | Auth, account demo, gestione ragazzi, liste materie/tipologie | Implementato; riutilizzare |
+| 1 | Agenda: creazione con ragazzi, elenco/dettaglio, modifica scheduled e annullamento | Da implementare; iniziare dalla proposta AppointmentCreate |
+| 2 | Presenze/esito e sessione automatica, correzioni concordate | Da implementare |
+| 3 | Attività svolte: creazione, consultazione, modifica ed eliminazione | Da implementare |
+| 4 | Prove Postman integrate e verifica dei vincoli/concorrenza pertinenti | Da completare |
+
+Le sezioni di prova delle scritture dei cataloghi sotto sono conservate come riferimento fuori demo. La PATCH materie ha verifiche HTTP riuscite, ma nessuna conferma Postman: non blocca l'agenda. Nessun reset dei dati demo e nessuna rimozione di funzionalità già presenti.
+
 ## Cosa è disponibile
 
-App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI espongono le tre rotte di autenticazione essenziale: login, profilo e logout. Gli altri domini non hanno ancora rotte.
+App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI espongono autenticazione, account essenziali, ragazzi e cataloghi (GET/POST e PATCH materie). Agenda, esito/sessioni e attività svolte hanno modelli ma non ancora API; sono il prossimo lavoro del BASIC.
 
 - `app/main.py`: costruisce l'app, come il punto di avvio di Express.
 - `app/core/config.py`: legge e controlla le impostazioni, come la configurazione centralizzata di Laravel, caricando prima il file .env della radice con python-dotenv.
@@ -275,7 +293,7 @@ Sono disponibili GET /api/v1/users (solo pedagogista) e GET /api/v1/educators (e
 
 ### Cataloghi materie e tipologie — verifica Postman
 
-Disponibili GET /api/v1/subjects e GET /api/v1/activity-types, per educatori e pedagogisti autenticati. Prove HTTP dell'assistente riuscite; il proprietario ha confermato tutti i sette gruppi di prove Postman sotto riportati su entrambe le rotte. Riavviare il server se necessario e controllare che /docs mostri entrambe le GET sotto catalogs. Disponibili anche le POST di entrambi i cataloghi, riservate agli educatori; PATCH e DELETE ancora da implementare.
+Disponibili GET /api/v1/subjects e GET /api/v1/activity-types, per educatori e pedagogisti autenticati. Prove HTTP dell'assistente riuscite; il proprietario ha confermato tutti i sette gruppi di prove Postman sotto riportati su entrambe le rotte. Riavviare il server se necessario e controllare che /docs mostri entrambe le GET sotto catalogs. Disponibili anche le POST di entrambi i cataloghi, riservate agli educatori. Disponibile anche PATCH /subjects/{subject_id}; PATCH delle tipologie e DELETE ancora da implementare.
 
 Usare base_url=http://127.0.0.1:8000/api/v1. Fare login con gli account demo attivi già usati e impostare Authorization → Bearer Token. Tutte le GET sono senza body e senza X-Expected-Version. Ripetere i gruppi seguenti su subjects e activity-types.
 
@@ -289,7 +307,7 @@ Usare base_url=http://127.0.0.1:8000/api/v1. Fare login con gli account demo att
 
 ### Creazione tipologie — verifica Postman
 
-POST /api/v1/activity-types disponibile; prove HTTP dell'assistente riuscite, conferma Postman ancora da ricevere. Base URL: http://127.0.0.1:8000/api/v1. Riavviare il server se necessario. Usare Bearer Token dell'educatore, Body → raw → JSON; nessun X-Expected-Version richiesto.
+POST /api/v1/activity-types disponibile; prove HTTP dell'assistente riuscite e tutti i sette gruppi Postman sotto riportati confermati dal proprietario. Base URL: http://127.0.0.1:8000/api/v1. Riavviare il server se necessario. Usare Bearer Token dell'educatore, Body → raw → JSON; nessun X-Expected-Version richiesto.
 
 1. **Creazione:** POST {{base_url}}/activity-types con {"name":"  Tipologia prova Postman  "}. Atteso 201, nome senza spazi esterni, ID generato, is_active=true, first_used_at=null, can_delete=true, timestamp, version=1 e header X-Resource-Version: 1. Scegliere un nome nuovo se già usato.
 2. **Persistenza:** GET {{base_url}}/activity-types?state=all, paginando se necessario. La voce con lo stesso ID compare una sola volta; anche il pedagogista può leggerla.
@@ -298,6 +316,19 @@ POST /api/v1/activity-types disponibile; prove HTTP dell'assistente riuscite, co
 5. **Permessi:** con token pedagogista e body valido contenente un nome nuovo, POST dà 403; la voce non viene creata.
 6. **Body invalidi:** provare separatamente {}, {"name":""}, {"name":"   "}, {"name":null}, {"name":12}, nome lungo 101 caratteri, oppure nome valido con is_active o version aggiuntivi. Atteso 422 con {"detail":"I dati inviati non sono validi."}.
 7. **Autenticazione:** POST con body valido senza Bearer o con token errato dà 401 e WWW-Authenticate: Bearer. Logout delle sessioni usate: 204; reinvio con token revocato: 401. Le tipologie create restano salvate; la DELETE non è ancora implementata.
+
+### Modifica materie — verifica Postman
+
+Disponibile PATCH /api/v1/subjects/{subject_id}: rinomina, disattivazione e riattivazione, solo educatori. Verifica HTTP dell'assistente riuscita; prove Postman da confermare. Creare una nuova materia di prova con POST /subjects; conservare ID, version e updated_at. Base URL http://127.0.0.1:8000/api/v1, Bearer dell'educatore, Body raw JSON, header X-Expected-Version con la versione corrente. Usare un nome nuovo per evitare conflitti con prove precedenti. I dati modificati in Postman restano salvati.
+
+1. **Rinomina e rilettura:** PATCH {{base_url}}/subjects/{{subject_id}} con {"name":"  Materia PATCH rinominata  "}. Atteso 200, nome ripulito, versione incrementata di uno e header X-Resource-Version uguale; is_active e first_used_at conservati. Rileggere la voce con GET /subjects?state=all, paginando se necessario.
+2. **Richiesta senza cambiamenti:** ripetere lo stesso nome con la versione corrente. Atteso 200, version e updated_at invariati. Inviare poi lo stesso body con la versione precedente: 409, dati invariati.
+3. **Disattivazione e riattivazione:** con versione corrente inviare {"is_active":false}: 200 e versione +1, assente dalla lista active e presente in inactive. Ripetere false con la nuova versione: nessun incremento. Inviare poi {"name":"Materia PATCH riattivata","is_active":true}: 200 e un solo incremento per entrambe le modifiche. La materia torna in active. Su voce nuova senza riferimenti can_delete resta true anche quando inattiva.
+4. **Nome duplicato e rollback:** scegliere il nome di un'altra materia e inviare quel nome insieme a is_active=false sulla materia attiva di prova. Atteso 409; rileggere: nome, stato, versione e updated_at invariati. Provare anche il nome in maiuscolo e quello di una materia inattiva, se disponibile. Non disattivare voci reali soltanto per preparare la prova.
+5. **Permessi e ID:** token pedagogista, body/header validi: 403. ID positivo inesistente: 404. ID abc, 0, -1 o 9223372036854775808: 422. Questi limiti ID seguono il contratto generale dei cataloghi.
+6. **Header:** con token educatore e body valido, omettere X-Expected-Version o usare 0, -1, abc, 1.5: 422. Anche due header X-Expected-Version sono invalidi. Usare la versione corrente per le prove successive; gli spazi esterni possono essere normalizzati dal trasporto HTTP.
+7. **Body:** con header corrente, provare {}, {"name":null}, {"is_active":null}, {"name":" "}, nome oltre 100 caratteri, {"is_active":"false"}, {"is_active":0}, {"version":1} e {"first_used_at":null}: 422 con {"detail":"I dati inviati non sono validi."}. Rileggere e controllare che i dati siano invariati.
+8. **Autenticazione:** body/header validi senza Bearer o con token errato: 401 con WWW-Authenticate: Bearer. Logout: 204; PATCH con token revocato: 401. Al termine revocare anche la sessione del pedagogista usata nella prova.
 
 ## Versionamento
 
