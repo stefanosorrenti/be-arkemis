@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_educator
+from app.api.dependencies import get_current_user, require_educator
 from app.core.errors import AppError
 from app.db.session import get_db
-from app.schemas.student import StudentCreate, StudentRead
+from app.schemas.common import Page
+from app.schemas.student import StudentCreate, StudentListParams, StudentRead
 from app.services import student as student_service
 
 
@@ -49,3 +50,36 @@ def create_student(
 
     response.headers["X-Resource-Version"] = str(result.version)
     return result
+
+
+@router.get(
+    "/students",
+    response_model=Page[StudentRead],
+    dependencies=[Depends(get_current_user)],
+)
+def list_students(
+    params: StudentListParams = Query(),
+    db: Session = Depends(get_db),
+):
+    return student_service.list_students(db, params)
+
+
+@router.get(
+    "/students/{student_id}",
+    response_model=StudentRead,
+    dependencies=[Depends(get_current_user)],
+)
+def get_student(
+    student_id: int,
+    db: Session = Depends(get_db),
+):
+    try:
+        return student_service.get_student(db, student_id)
+    except AppError as exc:
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        raise
