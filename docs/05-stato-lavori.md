@@ -12,7 +12,7 @@ Aggiornato: **1 dicembre 2026**. Questo file permette di riprendere in una nuova
 
 ## Punto esatto di ripresa
 
-**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead, servizio create_student e router POST /students approvati, implementati e collegati all'app. Prossimo: prove Postman di POST /api/v1/students. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
+**Fase 4 — MVP ridotto il 1 dicembre 2026.** Base tecnica, autenticazione essenziale e account (elenco/creazione) completati con prove Postman confermate. StudentCreate, StudentRead, servizio create_student e router POST /students approvati, implementati e collegati all'app. Prove Postman di POST /students confermate riuscite dal proprietario. StudentListParams approvato, implementato e verificato direttamente. Prossimo: proposta dei servizi list_students e get_student. Modifica/disattivazione/riattivazione/reset password account e intera area PDF fuori MVP. Restano ragazzi, cataloghi, agenda, presenze/attività e verifica finale. Nessuna modifica Python prima della relativa approvazione.
 
 Il piano e il metodo sono già approvati: non richiederne nuovamente l'approvazione. Nelle riprese leggere prima questo file, poi le specifiche pertinenti, e verificare sempre il codice presente prima di modificare.
 
@@ -249,7 +249,11 @@ Verifica temporanea nella virtualenv WSL riuscita: import, OpenAPI del router is
 
 Approvato e applicato il collegamento in app/api/v1/router.py: import student_router e include_router. OpenAPI dell'app verificato con sei percorsi e sette operazioni, inclusa POST /api/v1/students con risposta 201 e Bearer. Verifica HTTP reale con Uvicorn temporaneo: OpenAPI 200; POST senza token e con token malformato restituisce 401 con messaggio generico e WWW-Authenticate: Bearer. Server arrestato. Configurazione temporanea, nessuna lettura .env o accesso DB. Non verificati via HTTP i casi autenticati in questo intervento.
 
-Prossimo: prove Postman complete di POST /api/v1/students (creazione, omonimi, assegnazioni, permessi, riferimenti, validazione e token revocato), fornite insieme al proprietario. GET/PATCH ragazzi non ancora implementate. Nessuna autorizzazione automatica alle altre funzioni.
+Il proprietario ha confermato riusciti tutti gli otto gruppi di prove Postman di POST /students: creazione con campi/header, assegnazione ad altro educatore, omonimi con nuovo ID, pedagogista 403, riferimenti inesistenti/non assegnabili 404/409, token assente/errato 401, quattordici casi di validazione 422 e logout/token revocato. Sono esiti riferiti dal proprietario, non nuove prove eseguite dall'assistente. I ragazzi creati restano nel database. POST /students completato per il flusso verificato; concorrenza non verificata.
+
+Autorizzata la proposta delle GET /students e /students/{student_id}, per entrambi i ruoli, sempre file per file. Approvato e aggiunto StudentListParams in app/schemas/student.py, identico alla proposta: limit 20 (1–100), offset 0 (>= 0), state active/archived/all con default active, q facoltativo con trim e lunghezza 1–100, extra forbid. Verifica diretta temporanea nella virtualenv WSL riuscita: default, conversione di query string numeriche, tre stati, limiti validi, trim e spazi interni conservati; 16 input invalidi rifiutati, inclusi educator_id e parametri extra. Nessun accesso DB/configurazione, nuova libreria o file di test. Non è una verifica HTTP: ricerca, paginazione e filtro non ancora collegati a servizi o rotte.
+
+Prossimo: proporre i servizi list_students e get_student in app/services/student.py, poi attendere approvazione prima delle modifiche. GET/PATCH ragazzi non ancora implementate.
 
 ## Versionamento riservato al proprietario
 
