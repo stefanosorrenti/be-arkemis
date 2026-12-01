@@ -2,9 +2,9 @@
 
 Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md](docs/05-stato-lavori.md); specifiche autorevoli in docs/01–04. Presentazione.md è un riepilogo personale.
 
-## Cosa è disponibile dopo il passo 3
+## Cosa è disponibile
 
-App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI sono disponibili; non ci sono ancora rotte di dominio o autenticazione. La pagina Swagger mostra quindi “No operations defined in spec!”. È previsto.
+App FastAPI con configurazione da variabili d'ambiente, CORS, engine e Session SQLAlchemy sincroni. Il 28 novembre 2026 è stata semplificata la base: engine diretto, get_db() con Session e main.py senza lifespan. Il 30 novembre è stata applicata la configurazione approvata con semplici variabili di modulo, origini esplicite nell'ambiente e COOKIE_SECURE per il futuro refresh in cookie HttpOnly. Le 12 tabelle SQL inizializzate nel passo 2 hanno ora modelli e relazioni Python. Swagger e OpenAPI espongono le tre rotte di autenticazione essenziale: login, profilo e logout. Gli altri domini non hanno ancora rotte.
 
 - `app/main.py`: costruisce l'app, come il punto di avvio di Express.
 - `app/core/config.py`: legge e controlla le impostazioni, come la configurazione centralizzata di Laravel, ma senza caricare automaticamente un file .env.
@@ -46,7 +46,7 @@ export COOKIE_SECURE=false
 export STORAGE_ROOT="$PWD/storage"
 ```
 
-Non stampare DATABASE_URL e non incollarla in chat o nel repository. La password PostgreSQL è distinta dalle password degli account demo riportate sotto. Il proprietario ha confermato il collegamento TCP tramite SQLAlchemy il 27 novembre 2026. I comandi delle chiavi generano due segreti casuali distinti senza stamparli nel terminale. Rimangono nell'ambiente della shell; una nuova shell richiede nuova configurazione. Quando sarà implementata l'autenticazione, rigenerare le chiavi invaliderà i token precedenti.
+Non stampare DATABASE_URL e non incollarla in chat o nel repository. La password PostgreSQL è distinta dalle password degli account demo riportate sotto. Il proprietario ha confermato il collegamento TCP tramite SQLAlchemy il 27 novembre 2026. I comandi delle chiavi generano due segreti casuali distinti senza stamparli nel terminale. Rimangono nell'ambiente della shell; una nuova shell richiede nuova configurazione. Con l'autenticazione implementata, rigenerare le chiavi invaliderà i token precedenti.
 
 | Variabile d'ambiente | Lettura / controllo |
 |---|---|
@@ -62,7 +62,7 @@ Le impostazioni sono lette quando Python importa il modulo; dopo una modifica al
 
 Inserire origini esatte, senza slash finale, percorsi o wildcard: con cookie/credenziali non usare *. Il file si limita a leggere e dividere la lista, senza validare il formato delle singole origini. In produzione usare origini HTTPS e COOKIE_SECURE=true; false è destinato al solo sviluppo HTTP locale. Queste sono istruzioni di configurazione, non condizioni controllate tramite APP_ENV. Restano i controlli essenziali sui valori obbligatori, segreti, prefisso DB, booleano del cookie e percorso assoluto. Non sono verificati disponibilità del database o permessi di storage. Non stampare le variabili contenenti segreti o l'intero contenuto del modulo config.
 
-CORS usa credenziali e origini esplicite, ammette gli header di versione previsti ed espone quelli di risposta. Non sostituisce autenticazione o autorizzazione. Nel traguardo auth essenziale si userà Bearer senza cookie; i controlli Origin/Referer sono rinviati insieme al refresh in cookie. JWT_REFRESH_SECRET e COOKIE_SECURE restano nella configurazione esistente: gli export sopra non cambiano. Riferimento: [documentazione FastAPI CORS](https://fastapi.tiangolo.com/tutorial/cors/).
+CORS usa credenziali e origini esplicite, ammette gli header di versione previsti ed espone quelli di risposta. Non sostituisce autenticazione o autorizzazione. Nel traguardo auth essenziale si usa Bearer senza cookie; i controlli Origin/Referer sono rinviati insieme al refresh in cookie. JWT_REFRESH_SECRET e COOKIE_SECURE restano nella configurazione esistente: gli export sopra non cambiano. Riferimento: [documentazione FastAPI CORS](https://fastapi.tiangolo.com/tutorial/cors/).
 
 ## Avvio e verifica manuale
 
@@ -90,8 +90,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access
 
 Riferimento: [CLI FastAPI](https://fastapi.tiangolo.com/fastapi-cli/).
 
-1. Aprire [Swagger](http://127.0.0.1:8000/docs): titolo Arkemis API, nessuna operazione ancora.
-2. Aprire [OpenAPI JSON](http://127.0.0.1:8000/openapi.json): risposta 200, `paths: {}`.
+1. Aprire [Swagger](http://127.0.0.1:8000/docs): titolo Arkemis API, tre operazioni nel gruppo auth.
+2. Aprire [OpenAPI JSON](http://127.0.0.1:8000/openapi.json): risposta 200, tre percorsi `/api/v1/auth/login`, `/api/v1/auth/me` e `/api/v1/auth/logout`.
 3. Aprire [ReDoc](http://127.0.0.1:8000/redoc), disponibile tramite FastAPI.
 4. `GET /` e `GET /api/v1/students` restituiscono 404: non sono state aggiunte rotte provvisorie.
 5. Per un controllo negativo, fermare il server e lanciare `env -u JWT_ACCESS_SECRET fastapi run app/main.py --host 127.0.0.1 --port 8000`: avvio rifiutato con il nome della variabile mancante. La variabile della shell originale resta intatta.
@@ -228,15 +228,32 @@ Le connessioni usano READ COMMITTED, fuso UTC, controllo delle connessioni riuti
 
 Per ActivityStudent, assegnare `activity` e `student_id`: la relazione con Activity copia anche session_id. `participation` è una relazione di sola lettura che usa entrambe le colonne della FK composta. Le cancellazioni ORM rispettano RESTRICT sullo storico; soltanto le associazioni di attività/documenti hanno la cancellazione in cascata prevista.
 
-## Passi successivi
+## Autenticazione essenziale: blocchi 1–4 implementati
 
-Il 30 novembre 2026 è stato approvato un traguardo ridotto per il passo 4: login, access JWT valido al massimo 60 minuti, profilo e logout Bearer con revoca nel database. Dopo 60 minuti occorre rifare il login. Restano necessari controllo di utente attivo, versione token, sessione e ruolo. Non sono ancora presenti rotte auth.
+Sono disponibili schemi, dipendenze, servizi e rotte login/profilo/logout. Il router auth è in app/api/v1/routers/auth.py; app/api/v1/router.py aggiunge il prefisso /api/v1 e viene collegato in main.py. I servizi gestiscono transazioni e commit; i router convertono PermissionError in HTTPException 401 con WWW-Authenticate: Bearer. La Session breve di autenticazione resta separata da get_db.
 
-Il blocco 1 è completato: LoginRequest e TokenRead in app/schemas/auth.py, UserRead in app/schemas/user.py e gestore 422 generico in app/api/error_handlers.py registrato in main.py. È completato anche il blocco 2: get_current_user, require_educator e require_pedagogist in app/api/dependencies.py, verificati direttamente con token temporanei e prove PostgreSQL annullate. La dipendenza usa una propria Session breve con db.get su User/AuthSession e restituisce un dizionario; get_db resta dedicato al caso d'uso. È completato anche il blocco 3 in app/services/auth.py: login, get_profile e logout. Login/logout usano transazioni e blocchi; il profilo legge soltanto User dopo l'autenticazione, senza ricontrollare la sessione. Restano proposta e approvazione del blocco 4: rotte, collegamento e verifica Postman. Le prove dei servizi hanno usato savepoint e rollback finale, senza dati permanenti; le API auth non sono ancora disponibili.
+Access JWT e sessione durano al massimo 60 minuti; dopo la scadenza occorre rifare il login. Login restituisce Cache-Control: no-store e nessun cookie. Logout revoca solo la sessione corrente e restituisce 204 senza body dopo commit. Sono state verificate richieste HTTP reali su un server temporaneo con PostgreSQL; la prova nell'interfaccia Postman resta da eseguire. Esiti e limiti in docs/05-stato-lavori.md.
 
-Refresh rotante, cookie e relativi controlli Origin/Referer, cambio password personale e formato uniforme degli errori sono rinviati. Il cambio password va ripreso prima dell'uso reale con gli operatori. Questo primo traguardo non completa il perimetro originario del passo 4.
+### Verifica manuale Postman
 
-Sono già presenti hash_password, verify_password, create_access_token e decode_access_token in app/core/security.py. AppError e gli schemi ErrorDetail/ErrorBody/ErrorRead restano nel repository ma inutilizzati. Il gestore di validazione restituisce soltanto 422 con {"detail": "I dati inviati non sono validi."}, senza input sensibili. I rifiuti dei servizi sollevano PermissionError; il futuro router li convertirà in HTTPException 401 standard. Gli errori della dipendenza usano già HTTPException. Schemi e gestore sono stati verificati direttamente; la verifica 422 su una rotta auth sarà possibile dopo il collegamento delle rotte. Nessuna nuova libreria, modifica di schema o semplificazione di configurazione è stata applicata con questa decisione. Stato e autorizzazioni in docs/05-stato-lavori.md.
+Avviare il server con le variabili della propria shell e usare come base `http://127.0.0.1:8000`.
+
+1. `POST /api/v1/auth/login`, Authorization: No Auth, Body: raw / JSON:
+
+   ```json
+   {"email": "anna@example.com", "password": "Demo-Anna-2026"}
+   ```
+
+   Atteso: 200 con access_token, token_type bearer ed expires_in; header Cache-Control: no-store, nessun Set-Cookie.
+2. Copiare access_token nella scheda Authorization → Bearer Token di `GET /api/v1/auth/me`. Atteso: 200 con i nove campi pubblici del profilo, senza password_hash o token_version.
+3. `POST /api/v1/auth/logout`, stesso Bearer e nessun body. Atteso: 204 con body vuoto. Ripetere profilo e logout con quel token: 401 con WWW-Authenticate: Bearer.
+4. Ripetere login/profilo/logout con pedagogist@example.com e Demo-Pedagogist-2026. Entrambi i ruoli accedono a queste rotte.
+5. Provare una password errata di almeno 12 caratteri e l'account inattivo: 401 generico. Email non valida, password troppo corta o un campo JSON aggiuntivo: 422 con il solo messaggio generico. Profilo senza Bearer o con token malformato: 401. Dopo la scadenza di un token, il profilo deve restituire 401.
+6. Fare due login dello stesso utente e conservare separatamente i token: dopo il logout del primo, il secondo deve ancora consentire il profilo. Eseguire infine il logout del secondo.
+
+Le prove Postman creano vere righe auth_sessions; il logout le revoca, non le elimina. Nessuna rotta è riservata a un solo ruolo: il 403 sarà verificato via HTTP con i domini successivi, senza endpoint provvisori.
+
+Refresh rotante, cookie/Origin, cambio password personale e formato uniforme degli errori restano rinviati. AppError e gli schemi comuni rimangono inutilizzati. Il cambio password va ripreso prima dell'uso reale. Non iniziare automaticamente il passo 5.
 
 ## Versionamento
 

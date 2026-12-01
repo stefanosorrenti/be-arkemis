@@ -7,6 +7,7 @@ from sqlalchemy.orm import configure_mappers
 
 import app.models
 from app.api.error_handlers import validation_error_handler
+from app.api.v1.router import router as api_router
 from app.core import config
 
 
@@ -41,3 +42,5 @@ app.add_middleware(
     ],
     expose_headers=["X-Resource-Version", "X-Appointment-Version"],
 )
+
+app.include_router(api_router)

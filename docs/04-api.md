@@ -1,8 +1,8 @@
 # API REST: contratti e priorità
 
-Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; nessuna rotta auth ancora implementata.
+Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; rotte login/profilo/logout implementate e verificate via HTTP, prova nell’interfaccia Postman ancora da eseguire.
 
-Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI), 2 (SQL iniziale e dati fittizi) e 3 (collegamento e modelli SQLAlchemy). Le rotte di questo contratto restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
+Riferimenti: [funzionalità](01-funzionalita.md), [database](03-database.md). Questo è un contratto di progettazione, non codice eseguibile. Il primo momento della Fase 4 è documentato nella proposta [02-architettura-tecnica.md](02-architettura-tecnica.md); il 27 novembre 2026 sono stati autorizzati e completati i passi 1 (ambiente e base FastAPI), 2 (SQL iniziale e dati fittizi) e 3 (collegamento e modelli SQLAlchemy). Le tre rotte auth essenziali sono implementate; le altre rotte restano progettate, non implementate; stato in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Priorità e perimetro
 
@@ -109,7 +109,7 @@ GET /documents restituisce sempre Page[DocumentRead], nell'ordine created_at/id 
 
 ## Autenticazione — traguardo essenziale del passo 4
 
-Perimetro ridotto approvato il 30 novembre 2026. Questo traguardo precede il completamento del perimetro originario del passo 4. Le rotte sono ancora progettate; schemi, dipendenze e servizi login/get_profile/logout sono implementati e verificati direttamente, senza integrazione HTTP.
+Perimetro ridotto approvato il 30 novembre 2026. Questo traguardo precede il completamento del perimetro originario del passo 4. Schemi, dipendenze, servizi e tre rotte sono implementati. Integrazione HTTP verificata con PostgreSQL; prova nell’interfaccia Postman ancora da eseguire.
 
 | Metodo e percorso | Accesso | Richiesta | Risposta |
 |---|---|---|---|
@@ -129,7 +129,7 @@ TokenRead: access_token (stringa), token_type (letterale bearer), expires_in (se
 
 Access JWT valido al massimo 60 minuti, con scadenza limitata da expires_at della sessione tecnica. Il login crea una sessione auth_sessions con durata di 60 minuti nel traguardo essenziale; non viene rinnovata. Scaduto il token, il client richiede un nuovo login. Nessun refresh o retry automatico.
 
-Sono già implementate create_access_token e decode_access_token in core/security.py con PyJWT, HS256 e JWT_ACCESS_SECRET. Claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp. Algoritmo atteso fissato nel codice, mai scelto dal token. La dipendenza get_current_user è ora implementata in api/dependencies.py: valida gli identificativi e token_version e legge User/AuthSession per verificare gli stati correnti. Sono presenti require_educator e require_pedagogist. Verifiche dirette riuscite; queste dipendenze non sono ancora collegate a rotte.
+Sono già implementate create_access_token e decode_access_token in core/security.py con PyJWT, HS256 e JWT_ACCESS_SECRET. Claim sub (ID utente come stringa), sid (UUID come stringa), token_version, iss, aud="access", type="access", iat ed exp. Algoritmo atteso fissato nel codice, mai scelto dal token. La dipendenza get_current_user è ora implementata in api/dependencies.py: valida gli identificativi e token_version e legge User/AuthSession per verificare gli stati correnti. Sono presenti require_educator e require_pedagogist. get_current_user è collegata a profilo e logout e verificata via HTTP. Le dipendenze di ruolo saranno collegate alle rotte riservate dei prossimi domini.
 
 Ogni richiesta protetta verifica firma, finalità, scadenza, formato degli identificativi e della versione, utente attivo, token_version corrente, appartenenza e validità della sessione. Errori di autenticazione restituiscono un 401 generico con WWW-Authenticate: Bearer; ruolo insufficiente restituisce 403. Non è richiesta per ora la distinzione tramite codici applicativi tra token scaduto e revocato, poiché non esiste rinnovo automatico.
 
@@ -368,7 +368,7 @@ Non introdurre nel frattempo POST/PATCH/DELETE generici sulle sessioni pedagogic
 
 ## Errori comuni e validazione
 
-**Traguardo essenziale approvato:** errori HTTP tramite HTTPException, con risposta standard `{"detail": "messaggio"}`. È implementato e registrato in main.py un unico gestore RequestValidationError che restituisce 422 e {"detail": "I dati inviati non sono validi."}, senza body, valori ricevuti o contesto di validazione. Verificato direttamente; la prova tramite una reale rotta auth resta al blocco 4. Nessuna mappa generale codice/status. AppError e gli schemi già presenti restano inutilizzati; non vengono eliminati. I codici dei domini successivi sotto elencati restano riferimenti di progettazione, non un obbligo di implementarli ora.
+**Traguardo essenziale approvato:** errori HTTP tramite HTTPException, con risposta standard `{"detail": "messaggio"}`. È implementato e registrato in main.py un unico gestore RequestValidationError che restituisce 422 e {"detail": "I dati inviati non sono validi."}, senza body, valori ricevuti o contesto di validazione. Verificato anche tramite la rotta HTTP di login nel blocco 4. Nessuna mappa generale codice/status. AppError e gli schemi già presenti restano inutilizzati; non vengono eliminati. I codici dei domini successivi sotto elencati restano riferimenti di progettazione, non un obbligo di implementarli ora.
 
 **Formato uniforme rinviato:** ErrorRead: error con code (stringa stabile inglese), message (testo leggibile italiano), details (lista, eventualmente vuota, di field/reason). Non riportare password, token, percorsi interni o query SQL. Nella futura gestione uniforme gli errori Pydantic saranno adattati a questo formato senza includere il valore di input riservato.
 
@@ -398,7 +398,7 @@ Nel futuro flusso con refresh, token/token_version/sessione di autenticazione no
 
 ## Stato della Fase 4
 
-Passi 1–3 completati: ambiente, SQL e modelli ORM. Sono presenti funzioni password/JWT, classi per errori e i blocchi essenziali 1 (schemi/gestore 422) e 2 (dipendenze identità/ruoli), ma nessuna rotta auth. È implementato anche il blocco 3 (servizi login/profilo/logout). Integrazione HTTP, conversione di PermissionError in 401 e verifica Postman restano al blocco 4. Il 30 novembre 2026 è stato approvato un traguardo ridotto in quattro blocchi: schemi minimi/errori essenziali; identità e permessi; logica login/profilo/logout; rotte, collegamento e verifica Postman. Ogni blocco richiede proposta e approvazione del codice. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
+Passi 1–3 completati: ambiente, SQL e modelli ORM. I quattro blocchi auth essenziali sono approvati e implementati, incluse rotte, collegamento a main.py, conversione di PermissionError in 401 e no-store sul login. Verificate richieste HTTP reali con PostgreSQL; resta la prova nell’interfaccia Postman. Il perimetro originario resta aperto per le funzionalità rinviate. Stato effettivo in 05-stato-lavori.md.
 
 
 
