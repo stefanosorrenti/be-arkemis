@@ -197,7 +197,9 @@ Autorizzata la proposta delle letture users/educators, con approvazione file per
 
 Approvata e aggiunta in app/schemas/common.py la classe Page[T]: items tipizzati, total >= 0, limit tra 1 e 100, offset >= 0; tutti i campi obbligatori. Verifica diretta temporanea nella virtualenv WSL riuscita: import e serializzazione JSON di Page[EducatorRead] con un elemento e i quattro campi attesi. Nessun accesso al database, nuova libreria, file di test o rotta aggiunta. Lo schema non esegue query o conteggi; integrazione HTTP ancora da implementare e verificare.
 
-**Prossimo: proporre il servizio di lettura users/educators e attendere approvazione prima della modifica.** Nessuna autorizzazione automatica alle altre implementazioni del passo 5 o alle funzioni auth rinviate.
+Approvato e creato app/services/user.py con list_users e list_educators, identiche alla proposta: filtro facoltativo is_active, ruolo educator nella sola seconda funzione, conteggio filtrato e pagina ordinata per last_name/first_name/id, transazione esplicita e risposta Page con schemi pubblici. Verifica diretta temporanea WSL/PostgreSQL riuscita in 24 casi: entrambe le funzioni, filtro omesso/true/false, limiti e offset diversi, pagina oltre i risultati con total conservato, ordinamento confrontato con query SQL, serializzazione senza hash/token_version e soli quattro campi per gli educatori. Verificate chiusura delle transazioni e restituzione delle connessioni al pool. Connessione locale amministrativa con SET LOCAL ROLE be_arkemis_app e transazioni READ ONLY; nessuna password TCP, modifica ai dati, nuova libreria o file di test. Servizi non ancora collegati alle rotte: nessuna nuova verifica HTTP o dei permessi.
+
+**Prossimo: proporre le rotte GET /users e GET /educators e il collegamento al router v1, con approvazione file per file prima delle modifiche.** Nessuna autorizzazione automatica alle altre implementazioni del passo 5 o alle funzioni auth rinviate.
 
 ## Versionamento riservato al proprietario
 
