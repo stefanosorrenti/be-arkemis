@@ -1,13 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import (
+    get_current_user,
     get_expected_appointment_version,
     require_educator,
 )
 from app.core.errors import AppError
 from app.db.session import get_db
-from app.schemas.activity import ActivityCreate, ActivityRead
+from app.schemas.activity import (
+    ActivityCreate,
+    ActivityListParams,
+    ActivityRead,
+)
+from app.schemas.common import Page
 from app.services import activity as activity_service
 
 
@@ -74,3 +80,15 @@ def create_activity(
         result.appointment_version
     )
     return result
+
+
+@router.get(
+    "/activities",
+    response_model=Page[ActivityRead],
+    dependencies=[Depends(get_current_user)],
+)
+def list_activities(
+    params: ActivityListParams = Query(),
+    db: Session = Depends(get_db),
+):
+    return activity_service.list_activities(db, params)

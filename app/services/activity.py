@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
+from operator import attrgetter
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.errors import AppError
 from app.models import (
@@ -19,9 +20,11 @@ from app.models import (
 from app.schemas.activity import (
     ActivityCatalogRead,
     ActivityCreate,
+    ActivityListParams,
     ActivityRead,
     ActivityStudentRead,
 )
+from app.schemas.common import Page
 from app.schemas.user import ActorRead, EducatorRead
 from app.services.auth_checks import check_actor, check_auth_session
 
@@ -216,6 +219,77 @@ def create_activity(
             updated_by=ActorRead.model_validate(actor),
             version=activity.version,
             appointment_version=appointment.version,
+        )
+
+    return result
+
+
+def list_activities(
+    db: Session,
+    params: ActivityListParams,
+) -> Page[ActivityRead]:
+    with db.begin():
+        total = db.scalar(
+            select(func.count()).select_from(Activity)
+        )
+
+        rows = db.execute(
+            select(Activity, Appointment)
+            .join(
+                Appointment,
+                Activity.session_id == Appointment.id,
+            )
+            .options(
+                joinedload(Appointment.educator),
+                joinedload(Activity.subject),
+                joinedload(Activity.activity_type),
+                joinedload(Activity.updated_by_user),
+                selectinload(Activity.student_links)
+                .joinedload(ActivityStudent.participation)
+                .joinedload(AppointmentStudent.student),
+            )
+            .order_by(
+                Appointment.starts_at.desc(),
+                Activity.id.desc(),
+            )
+            .limit(params.limit)
+            .offset(params.offset)
+        ).all()
+
+        items = []
+
+        for activity, appointment in rows:
+            links = sorted(
+                activity.student_links,
+                key=attrgetter("student_id"),
+            )
+
+            items.append(
+                ActivityRead(
+                    id=activity.id,
+                    session_id=activity.session_id,
+                    appointment_starts_at=appointment.starts_at,
+                    educator=appointment.educator,
+                    subject=activity.subject,
+                    activity_type=activity.activity_type,
+                    description=activity.description,
+                    students=[
+                        link.participation.student
+                        for link in links
+                    ],
+                    created_at=activity.created_at,
+                    updated_at=activity.updated_at,
+                    updated_by=activity.updated_by_user,
+                    version=activity.version,
+                    appointment_version=appointment.version,
+                )
+            )
+
+        result = Page[ActivityRead](
+            items=items,
+            total=total,
+            limit=params.limit,
+            offset=params.offset,
         )
 
     return result
