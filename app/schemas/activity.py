@@ -67,3 +67,20 @@ class ActivityRead(BaseModel):
     updated_by: ActorRead
     version: int
     appointment_version: int
+
+
+class ActivityListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    student_id: int | None = Field(
+        default=None,
+        gt=0,
+        le=2**63 - 1,
+    )
+    session_id: int | None = Field(
+        default=None,
+        gt=0,
+        le=2**63 - 1,
+    )
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
