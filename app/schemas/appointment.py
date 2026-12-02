@@ -106,3 +106,41 @@ class AppointmentListParams(BaseModel):
 
     limit: int = Field(default=20, ge=1, le=100)
     offset: int = Field(default=0, ge=0)
+
+
+class AttendanceWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    student_id: int = Field(strict=True, gt=0, le=2**63 - 1)
+    status: Literal["present", "absent"]
+
+
+class OutcomeWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attendances: list[AttendanceWrite] = Field(
+        min_length=1,
+        max_length=20,
+    )
+
+    @model_validator(mode="after")
+    def check_attendances(self) -> Self:
+        student_ids = [
+            attendance.student_id
+            for attendance in self.attendances
+        ]
+
+        if len(student_ids) != len(set(student_ids)):
+            raise ValueError("I ragazzi non possono essere duplicati.")
+
+        return self
+
+
+class OutcomeRead(BaseModel):
+    appointment_id: int
+    status: Literal["completed", "no_show"]
+    session_id: int | None
+    attendances: list[AttendanceWrite]
+    appointment_version: int
+    outcome_updated_by: ActorRead
+    outcome_updated_at: datetime
