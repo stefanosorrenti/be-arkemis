@@ -4,7 +4,7 @@
 
 Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Ulteriore semplificazione approvata: outcome accetta solo la prima registrazione da scheduled; anche le ripetizioni identiche sono rifiutate. Si controlla prima la versione: se superata, 409 stale_version; con versione corrente e stato diverso da scheduled, 409 invalid_appointment_state. Ogni registrazione riuscita restituisce 201, senza risposta alternativa 200. La ripetizione dell'annullamento resta consentita con versione corrente. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
 Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
@@ -22,7 +22,7 @@ Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md]
 |---|---|---|
 | Base pronta | Auth, account demo, gestione ragazzi, liste materie/tipologie | Implementato; riutilizzare |
 | 1 | Agenda: creazione, elenco/dettaglio e annullamento | POST e lista confermate; dettaglio verificato HTTP e accettato senza ripetizione Postman; annullamento verificato HTTP, Postman non eseguito |
-| 2 | Prima registrazione presenze/esito e sessione automatica | Da implementare; correzioni rinviate |
+| 2 | Prima registrazione presenze/esito e sessione automatica | Implementata e verificata HTTP; Postman non eseguito; ripetizioni e correzioni escluse |
 | 3 | Attività svolte: creazione, consultazione ed eliminazione | Da implementare; modifica rinviata |
 | 4 | Prove Postman integrate e verifica dei vincoli/concorrenza pertinenti | Da completare |
 
@@ -386,6 +386,22 @@ Disponibile PUT /api/v1/appointments/{appointment_id}/cancellation, solo educato
 3. **Stati e permessi:** completed/no_show con versione corrente danno 409; pedagogista dà 403. ID positivo entro BIGINT verificato assente dà 404. Nessun appuntamento viene eliminato.
 4. **Validazione:** header mancante, 0, -1, abc, 1.5, 1,1 oppure duplicato danno 422. ID 0, -1, abc, 1.5 o 9223372036854775808 danno 422 con autenticazione valida.
 5. **Agenda e autenticazione:** una nuova prenotazione può riusare l'intervallo annullato se non ci sono altri conflitti; resta salvata se la si crea. Senza token, con token errato o dopo logout: 401 con WWW-Authenticate: Bearer. Le sessioni Postman restano revocate nel database. Non è una verifica di concorrenza.
+### Prima registrazione delle presenze — verifica Postman
+
+Disponibile PUT /api/v1/appointments/{appointment_id}/outcome, solo educatori. Verifica HTTP dell'assistente riuscita; Postman non eseguito. Usare Bearer valido, X-Expected-Version corrente e Body raw JSON. Scegliere appuntamenti fittizi scheduled già terminati: le presenze salvate non possono essere corrette nel BASIC. Per ripetere una prova di registrazione usare un altro appuntamento. Nessun ID demo fisso.
+
+```json
+{"attendances":[{"student_id":12,"status":"present"},{"student_id":18,"status":"absent"}]}
+```
+
+Sostituire gli ID con esattamente tutti i partecipanti dell'appuntamento, ricavati dal dettaglio.
+
+1. **Presenti:** almeno un present produce 201, status completed, session_id uguale all'ID appuntamento, presenze ordinate per student_id, autore/data esito e appointment_version incrementata. X-Resource-Version coincide con appointment_version. Provare presenze miste oppure tutti presenti su appuntamenti distinti.
+2. **Tutti assenti:** su un altro appuntamento, tutti absent producono 201, no_show e session_id null. Dettaglio/lista rispecchiano presenze, stato e versione, anche per il pedagogista.
+3. **Ripetizioni:** reinviare con versione vecchia dà 409; anche con versione corrente la ripetizione identica o una correzione dà 409, senza modifiche. Nessuna risposta 200 prevista.
+4. **Regole:** appuntamento annullato, futuro o in corso dà 409; ID assente dà 404; pedagogista dà 403. Elenco incompleto, aggiuntivo o con ragazzi estranei dà 422. Un esito passato può essere registrato anche con ragazzi oggi archiviati o incaricato oggi inattivo; il richiedente deve essere un educatore attivo.
+5. **Validazione e auth:** campi mancanti/aggiuntivi, presenze duplicate o più di 20, status diverso da present/absent o null, ID invalidi e header mancante/malformato/duplicato danno 422. Senza token, con token errato o revocato dopo logout: 401. I dati e le sessioni auth usati in Postman restano nel database. Non è una verifica di concorrenza.
+
 ## Versionamento
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.

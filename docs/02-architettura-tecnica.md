@@ -4,7 +4,7 @@
 
 Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Ulteriore semplificazione approvata: outcome accetta solo la prima registrazione da scheduled; anche le ripetizioni identiche sono rifiutate. Si controlla prima la versione: se superata, 409 stale_version; con versione corrente e stato diverso da scheduled, 409 invalid_appointment_state. Ogni registrazione riuscita restituisce 201, senza risposta alternativa 200. La ripetizione dell'annullamento resta consentita con versione corrente. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
 Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
@@ -350,7 +350,7 @@ Questi sono controlli da svolgere durante l'implementazione, non prove già eseg
 | Archiviazione/disattivazione durante un incontro scheduled | 409 pending_appointments; alla fine raggiunta non blocca per quel solo incontro |
 | Due operatori modificano la stessa versione in sequenza | Primo salva, secondo riceve 409 stale_version; nessuna sovrascrittura |
 | Header di versione assente, malformato o duplicato | 422; non si applica la modifica |
-| Ripetizione senza cambiamenti con versione corrente | Nessun incremento/autore/data riscritti; una vecchia versione è comunque rifiutata |
+| Ripetizione senza cambiamenti con versione corrente | Nessun incremento/autore/data riscritti per le operazioni che ammettono la ripetizione. Outcome nel BASIC è escluso: 409 anche per ripetizione identica. Una vecchia versione è comunque rifiutata |
 | Durate 14/15/17/480/481 minuti | 14 e 481 rifiutate; 15, 17 e 480 ammesse |
 | Descrizioni di 5.000/5.001 caratteri dopo trim | Prima ammessa, seconda rifiutata; testo solo spazi rifiutato |
 | Appuntamento con 0/1/20/21 ragazzi distinti | 1 e 20 ammessi; 0 e 21 rifiutati |

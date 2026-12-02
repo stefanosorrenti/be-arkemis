@@ -10,12 +10,16 @@ from app.models import (
     AppointmentStudent,
     AuthSession,
     Student,
+    StudySession,
     User,
 )
 from app.schemas.appointment import (
     AppointmentCreate,
     AppointmentListParams,
     AppointmentRead,
+    AttendanceWrite,
+    OutcomeRead,
+    OutcomeWrite,
     ParticipantRead,
 )
 from app.schemas.common import Page
@@ -330,3 +334,159 @@ def cancel_appointment(
         result = AppointmentRead.model_validate(appointment)
 
     return result, changed
+
+
+def record_outcome(
+    db: Session,
+    appointment_id: int,
+    data: OutcomeWrite,
+    expected_version: int,
+    identity: dict,
+) -> OutcomeRead:
+    with db.begin():
+        # 1. Lock the appointment.
+        appointment = db.get(
+            Appointment,
+            appointment_id,
+            with_for_update=True,
+        )
+
+        if appointment is None:
+            raise AppError(
+                "not_found",
+                "Appuntamento non trovato.",
+            )
+
+        # 2. Lock the users and check authentication.
+        users = db.scalars(
+            select(User)
+            .where(
+                User.id.in_([
+                    identity["user_id"],
+                    appointment.educator_id,
+                ])
+            )
+            .order_by(User.id)
+            .with_for_update()
+        ).all()
+
+        users_by_id = {user.id: user for user in users}
+        actor = users_by_id.get(identity["user_id"])
+        check_actor(actor, identity)
+
+        auth_session = db.get(
+            AuthSession,
+            identity["session_id"],
+            with_for_update=True,
+        )
+        check_auth_session(auth_session, actor)
+
+        if actor.role != "educator":
+            raise AppError(
+                "forbidden",
+                "Operazione non consentita.",
+            )
+
+        # 3. Check the version and appointment status.
+        if appointment.version != expected_version:
+            raise AppError(
+                "stale_version",
+                "L'appuntamento è stato modificato. Ricarica i dati.",
+            )
+
+        if appointment.status != "scheduled":
+            raise AppError(
+                "invalid_appointment_state",
+                "Le presenze possono essere registrate solo per un appuntamento programmato.",
+            )
+
+        # 4. Check that the request includes every participant.
+        participants = db.scalars(
+            select(AppointmentStudent)
+            .where(AppointmentStudent.appointment_id == appointment.id)
+            .order_by(AppointmentStudent.student_id)
+        ).all()
+
+        attendances_by_id = {
+            attendance.student_id: attendance.status
+            for attendance in data.attendances
+        }
+
+        participant_ids = [
+            participant.student_id
+            for participant in participants
+        ]
+
+        if set(attendances_by_id) != set(participant_ids):
+            raise AppError(
+                "validation_error",
+                "Indica la presenza di tutti e soli i partecipanti.",
+            )
+
+        # 5. Lock the students and check the appointment end time.
+        db.scalars(
+            select(Student)
+            .where(Student.id.in_(participant_ids))
+            .order_by(Student.id)
+            .with_for_update()
+        ).all()
+
+        now = datetime.now(UTC)
+
+        if appointment.ends_at > now:
+            raise AppError(
+                "appointment_not_finished",
+                "L'appuntamento non è ancora terminato.",
+            )
+
+        # 6. Save attendance and create the session if needed.
+        has_present = False
+
+        for participant in participants:
+            attendance = attendances_by_id[participant.student_id]
+            participant.attendance = attendance
+
+            if attendance == "present":
+                has_present = True
+
+        session_id = None
+
+        if has_present:
+            appointment.status = "completed"
+
+            study_session = StudySession(
+                appointment_id=appointment.id,
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(study_session)
+            session_id = appointment.id
+        else:
+            appointment.status = "no_show"
+
+        appointment.updated_by = actor.id
+        appointment.updated_at = now
+        appointment.outcome_updated_by = actor.id
+        appointment.outcome_updated_at = now
+        appointment.version += 1
+
+        db.flush()
+
+        # 7. Prepare the response.
+        result = OutcomeRead(
+            appointment_id=appointment.id,
+            status=appointment.status,
+            session_id=session_id,
+            attendances=[
+                AttendanceWrite(
+                    student_id=participant.student_id,
+                    status=participant.attendance,
+                )
+                for participant in participants
+            ],
+            appointment_version=appointment.version,
+            outcome_updated_by=ActorRead.model_validate(actor),
+            outcome_updated_at=now,
+        )
+
+    return result

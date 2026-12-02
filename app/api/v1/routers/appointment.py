@@ -12,6 +12,8 @@ from app.schemas.appointment import (
     AppointmentCreate,
     AppointmentListParams,
     AppointmentRead,
+    OutcomeRead,
+    OutcomeWrite,
 )
 from app.schemas.common import Page
 from app.services import appointment as appointment_service
@@ -151,4 +153,68 @@ def cancel_appointment(
         response.status_code = 200
 
     response.headers["X-Resource-Version"] = str(result.version)
+    return result
+
+
+@router.put(
+    "/appointments/{appointment_id}/outcome",
+    response_model=OutcomeRead,
+    status_code=201,
+)
+def record_outcome(
+    data: OutcomeWrite,
+    response: Response,
+    appointment_id: int = Path(gt=0, le=2**63 - 1),
+    identity: dict = Depends(require_educator),
+    expected_version: int = Depends(get_expected_version),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = appointment_service.record_outcome(
+            db,
+            appointment_id,
+            data,
+            expected_version,
+            identity,
+        )
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except AppError as exc:
+        if exc.code == "forbidden":
+            raise HTTPException(
+                status_code=403,
+                detail=exc.message,
+            )
+
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        if exc.code == "validation_error":
+            raise HTTPException(
+                status_code=422,
+                detail=exc.message,
+            )
+
+        if exc.code in (
+            "stale_version",
+            "invalid_appointment_state",
+            "appointment_not_finished",
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=exc.message,
+            )
+
+        raise
+
+    response.headers["X-Resource-Version"] = str(
+        result.appointment_version
+    )
     return result
