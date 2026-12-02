@@ -293,3 +293,95 @@ def list_activities(
         )
 
     return result
+
+
+def delete_activity(
+    db: Session,
+    activity_id: int,
+    expected_version: int,
+    expected_appointment_version: int,
+    identity: dict,
+) -> int:
+    with db.begin():
+        # Individua il padre senza caricare l'attività.
+        session_id = db.scalar(
+            select(Activity.session_id)
+            .where(Activity.id == activity_id)
+        )
+
+        if session_id is None:
+            raise AppError(
+                "not_found",
+                "Attività non trovata.",
+            )
+
+        appointment = db.get(
+            Appointment,
+            session_id,
+            with_for_update=True,
+        )
+
+        if appointment is None:
+            raise AppError(
+                "not_found",
+                "Appuntamento non trovato.",
+            )
+
+        # Ricontrolla autenticazione e ruolo nella transazione.
+        actor = db.get(
+            User,
+            identity["user_id"],
+            with_for_update=True,
+        )
+        check_actor(actor, identity)
+
+        auth_session = db.get(
+            AuthSession,
+            identity["session_id"],
+            with_for_update=True,
+        )
+        check_auth_session(auth_session, actor)
+
+        if actor.role != "educator":
+            raise AppError(
+                "forbidden",
+                "Operazione non consentita.",
+            )
+
+        # Rilegge l'attività dopo aver bloccato il padre.
+        activity = db.scalar(
+            select(Activity)
+            .where(
+                Activity.id == activity_id,
+                Activity.session_id == session_id,
+            )
+            .with_for_update()
+        )
+        study_session = db.get(StudySession, session_id)
+
+        if activity is None:
+            raise AppError(
+                "not_found",
+                "Attività non trovata.",
+            )
+
+        if (
+            appointment.version != expected_appointment_version
+            or activity.version != expected_version
+        ):
+            raise AppError(
+                "stale_version",
+                "I dati sono stati modificati. Ricarica i dati.",
+            )
+
+        db.delete(activity)
+
+        now = datetime.now(UTC)
+        appointment.version += 1
+        appointment.updated_by = actor.id
+        appointment.updated_at = now
+        study_session.updated_at = now
+
+        appointment_version = appointment.version
+
+    return appointment_version

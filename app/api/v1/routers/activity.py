@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import (
     get_current_user,
     get_expected_appointment_version,
+    get_expected_version,
     require_educator,
 )
 from app.core.errors import AppError
@@ -92,3 +93,59 @@ def list_activities(
     db: Session = Depends(get_db),
 ):
     return activity_service.list_activities(db, params)
+
+
+@router.delete(
+    "/activities/{activity_id}",
+    status_code=204,
+)
+def delete_activity(
+    activity_id: int = Path(gt=0, le=2**63 - 1),
+    identity: dict = Depends(require_educator),
+    expected_version: int = Depends(get_expected_version),
+    expected_appointment_version: int = Depends(
+        get_expected_appointment_version
+    ),
+    db: Session = Depends(get_db),
+):
+    try:
+        appointment_version = activity_service.delete_activity(
+            db,
+            activity_id,
+            expected_version,
+            expected_appointment_version,
+            identity,
+        )
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except AppError as exc:
+        if exc.code == "forbidden":
+            raise HTTPException(
+                status_code=403,
+                detail=exc.message,
+            )
+
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        if exc.code == "stale_version":
+            raise HTTPException(
+                status_code=409,
+                detail=exc.message,
+            )
+
+        raise
+
+    return Response(
+        status_code=204,
+        headers={
+            "X-Appointment-Version": str(appointment_version),
+        },
+    )
