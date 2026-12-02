@@ -1,10 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_educator
+from app.api.dependencies import get_current_user, require_educator
 from app.core.errors import AppError
 from app.db.session import get_db
-from app.schemas.appointment import AppointmentCreate, AppointmentRead
+from app.schemas.appointment import (
+    AppointmentCreate,
+    AppointmentListParams,
+    AppointmentRead,
+)
+from app.schemas.common import Page
 from app.services import appointment as appointment_service
 
 
@@ -57,3 +62,15 @@ def create_appointment(
 
     response.headers["X-Resource-Version"] = str(result.version)
     return result
+
+
+@router.get(
+    "/appointments",
+    response_model=Page[AppointmentRead],
+    dependencies=[Depends(get_current_user)],
+)
+def list_appointments(
+    params: AppointmentListParams = Query(),
+    db: Session = Depends(get_db),
+):
+    return appointment_service.list_appointments(db, params)
