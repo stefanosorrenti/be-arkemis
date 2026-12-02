@@ -21,7 +21,7 @@ Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md]
 | Ordine | Lavoro | Stato |
 |---|---|---|
 | Base pronta | Auth, account demo, gestione ragazzi, liste materie/tipologie | Implementato; riutilizzare |
-| 1 | Agenda: creazione, elenco/dettaglio e annullamento | POST e lista confermate; restano dettaglio e annullamento |
+| 1 | Agenda: creazione, elenco/dettaglio e annullamento | POST e lista confermate; dettaglio verificato HTTP, Postman da confermare; resta annullamento |
 | 2 | Prima registrazione presenze/esito e sessione automatica | Da implementare; correzioni rinviate |
 | 3 | Attività svolte: creazione, consultazione ed eliminazione | Da implementare; modifica rinviata |
 | 4 | Prove Postman integrate e verifica dei vincoli/concorrenza pertinenti | Da completare |
@@ -357,7 +357,7 @@ Queste prove non verificano ancora la concorrenza. Le prove degli appuntamenti a
 
 ### Elenco appuntamenti — verifica Postman
 
-GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offset. Prove HTTP dell'assistente riuscite e controlli Postman confermati dal proprietario; concorrenza ancora non verificata. Base URL http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o header di versione. Riavviare il server se necessario. La GET lista è ora disponibile anche per rileggere gli appuntamenti creati nelle prove precedenti; dettaglio singolo, modifica e annullamento non sono ancora implementati.
+GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offset. Prove HTTP dell'assistente riuscite e controlli Postman confermati dal proprietario; concorrenza ancora non verificata. Base URL http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o header di versione. Riavviare il server se necessario. Disponibile anche il dettaglio singolo; annullamento ancora da implementare e modifica rinviata.
 
 1. **Lista predefinita:** GET {{base_url}}/appointments con token educatore: 200, items/total/limit/offset, limit=20 e offset=0. Al massimo 20 elementi; total conta tutti gli appuntamenti. Ordinamento starts_at e id crescente. Ogni elemento conserva i campi della POST, con partecipanti ordinati per student_id; niente updated_by_user o outcome_updated_by_user nel JSON.
 2. **Paginazione:** GET /appointments?limit=1&offset=0 e poi offset=1. Se ci sono almeno due appuntamenti, un elemento per pagina con ID diversi e stesso total, in assenza di scritture fra le richieste. Provare limit=100. Con offset maggiore di total: 200, items=[] e total conservato, non 404.
@@ -366,6 +366,16 @@ GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offs
 5. **Parametri invalidi:** provare singolarmente limit=0, limit=101, limit=abc, offset=-1, offset=abc. Provare inoltre student_id=1, from=2026-12-01T00:00:00Z, to=2026-12-02T00:00:00Z, educator_id=1, status=scheduled e sort=id. Atteso 422 con {"detail":"I dati inviati non sono validi."}. I filtri sono rinviati, non ignorati.
 6. **Rilettura della creazione:** confrontare una risposta POST conservata con lo stesso ID nella GET, paginando fino a trovarlo. Se nel frattempo non sono cambiati dati o nomi delle persone, l'oggetto deve coincidere. È possibile usare un appuntamento già creato, senza nuove scritture. Una nuova POST su intervallo libero deve continuare a dare 201 e X-Resource-Version: 1; la nuova risorsa resta salvata.
 7. **Autenticazione:** GET senza Bearer o con token errato: 401 con WWW-Authenticate: Bearer. Logout: 204; riutilizzo del token sulla GET: 401. Ripetere per entrambi i ruoli. Queste prove non verificano la concorrenza.
+
+### Dettaglio appuntamento — verifica Postman
+
+GET /api/v1/appointments/{appointment_id} disponibile per entrambi i ruoli. Verifica HTTP dell'assistente riuscita; controlli Postman da confermare. Usare base_url=http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o X-Expected-Version. Riavviare il server se necessario. Scegliere gli ID dalla lista esistente, senza presumere ID demo fissi.
+
+1. **Dettaglio e confronto:** GET {{base_url}}/appointments/{{appointment_id}} dà 200 e un singolo oggetto, senza items/total. Confrontarlo con lo stesso elemento della lista: a dati invariati deve coincidere, inclusi partecipanti ordinati, autori, timestamp, campi null e version.
+2. **Stati:** ripetere su scheduled, completed, no_show e cancelled presenti nella lista. Anche un appuntamento annullato resta consultabile; presenze e session_id devono coincidere con la lista.
+3. **Pedagogista:** ripetere con il suo token; atteso 200 e stessi dati dell'educatore, a stato del database invariato.
+4. **Assente e ID invalidi:** un ID positivo entro BIGINT verificato assente dà 404 con {"detail":"Appuntamento non trovato."}. Provare separatamente 0, -1, abc, 1.5 e 9223372036854775808: atteso 422 con {"detail":"I dati inviati non sono validi."}.
+5. **Autenticazione:** senza Bearer o con token errato, atteso 401 con WWW-Authenticate: Bearer. Effettuare logout con ciascun token usato: 204; riutilizzarlo sul dettaglio dà 401. Le sessioni Postman restano nel database revocate. Non è una prova di concorrenza.
 
 ## Versionamento
 

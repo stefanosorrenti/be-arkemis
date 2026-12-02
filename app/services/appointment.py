@@ -193,3 +193,32 @@ def list_appointments(
         )
 
     return result
+
+
+def get_appointment(
+    db: Session,
+    appointment_id: int,
+) -> AppointmentRead:
+    with db.begin():
+        appointment = db.scalar(
+            select(Appointment)
+            .where(Appointment.id == appointment_id)
+            .options(
+                joinedload(Appointment.educator),
+                joinedload(Appointment.updated_by_user),
+                joinedload(Appointment.outcome_updated_by_user),
+                joinedload(Appointment.study_session),
+                selectinload(Appointment.participants)
+                .joinedload(AppointmentStudent.student),
+            )
+        )
+
+        if appointment is None:
+            raise AppError(
+                "not_found",
+                "Appuntamento non trovato.",
+            )
+
+        result = AppointmentRead.model_validate(appointment)
+
+    return result

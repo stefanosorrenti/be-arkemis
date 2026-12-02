@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_educator
@@ -74,3 +74,24 @@ def list_appointments(
     db: Session = Depends(get_db),
 ):
     return appointment_service.list_appointments(db, params)
+
+
+@router.get(
+    "/appointments/{appointment_id}",
+    response_model=AppointmentRead,
+    dependencies=[Depends(get_current_user)],
+)
+def get_appointment(
+    appointment_id: int = Path(gt=0, le=2**63 - 1),
+    db: Session = Depends(get_db),
+):
+    try:
+        return appointment_service.get_appointment(db, appointment_id)
+    except AppError as exc:
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        raise
