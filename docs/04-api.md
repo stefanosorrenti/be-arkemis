@@ -107,7 +107,7 @@ I filtri sono facoltativi nelle richieste salvo specifica indicazione; P0 signif
 | GET /users | is_active | q, role | Gestire account attivi e disattivati |
 | GET /educators | is_active | q | Selezionare operatori assegnabili |
 | GET /students | q, state | educator_id | Trovare un ragazzo e distinguere attivi/archiviati |
-| GET /appointments | from, to, student_id | educator_id, status | Calendario e appuntamenti nel dettaglio ragazzo |
+| GET /appointments | Nessuno; solo limit e offset | from, to, student_id, educator_id, status | Elenco completo paginato, senza filtri nel BASIC |
 | GET /activities | student_id, session_id | subject_id, activity_type_id, educator_id, from, to | Storico del ragazzo e attività dell'incontro |
 | GET /subjects | state | q | Selezione delle voci attive e gestione delle disattivate |
 | GET /activity-types | state | q | Come per le materie |
@@ -115,7 +115,9 @@ I filtri sono facoltativi nelle richieste salvo specifica indicazione; P0 signif
 
 is_active: booleano, omesso include entrambi gli stati. students.state: active (default), archived, all. cataloghi.state: active (default), inactive, all. q: ricerca case-insensitive di sottostringa, 1–100 caratteri dopo trim; per ragazzi cerca nome, cognome o nome completo. La ricerca per educatore, ruolo, autore del documento ecc. non viene implementata nella prima versione.
 
-from/to degli appuntamenti: datetime con offset, estremi facoltativi, from < to se entrambi presenti. Seleziona intervalli che intersecano [from, to): ends_at > from e starts_at < to per gli estremi presenti. Senza estremi nessun filtro temporale. Lo stato non filtra implicitamente: anche gli appuntamenti annullati sono restituiti, distinti dallo status. Il client deve paginare anche il calendario, senza presumere che una pagina contenga tutti gli incontri.
+Decisione approvata il 1 dicembre 2026: GET /appointments accetta soltanto limit e offset. I filtri student_id, from e to sono rinviati insieme a educator_id e status; inviarli nel BASIC dà 422. L'elenco include tutti gli appuntamenti, anche annullati, ordinati per starts_at e id crescenti. Il client deve paginare, senza presumere che una pagina contenga tutti gli incontri. Lo storico del ragazzo tramite GET /activities?student_id=... resta previsto.
+
+Contratto futuro conservato per from/to degli appuntamenti: datetime con offset, estremi facoltativi, from < to se entrambi presenti. Seleziona intervalli che intersecano [from, to): ends_at > from e starts_at < to per gli estremi presenti. Questi filtri non sono implementati nel BASIC.
 
 Documenti: subject_id è un ID positivo di materia; without_subject è booleano facoltativo (true: subject_id del documento NULL; false: non NULL; omesso: entrambi). subject_id insieme a without_subject=true dà 422 per filtri incompatibili. Con without_subject=false resta valido il filtro della materia specifica. Materia inesistente come filtro: lista vuota. Non si nascondono documenti classificati con materie oggi inattive. Gli esempi sono GET /documents?student_id=12&subject_id=2 e GET /documents?student_id=12&without_subject=true.
 
@@ -206,7 +208,7 @@ Nel BASIC sono inclusi GET lista/dettaglio, POST, PATCH scheduled, cancellation 
 
 | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|
-| GET /appointments | E/P | Filtri → 200 Page[AppointmentRead] |
+| GET /appointments | E/P | Solo limit e offset → 200 Page[AppointmentRead] |
 | GET /appointments/{appointment_id} | E/P | — → 200 AppointmentRead |
 | POST /appointments | E | AppointmentCreate → 201 AppointmentRead |
 | PATCH /appointments/{appointment_id} | E | AppointmentUpdate → 200 AppointmentRead |

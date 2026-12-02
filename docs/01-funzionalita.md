@@ -69,6 +69,8 @@ Archiviazione e ritorno allo stato attivo avvengono esclusivamente su richiesta 
 
 ## Appuntamenti
 
+Decisione approvata il 1 dicembre 2026: nel BASIC l'elenco appuntamenti ha soltanto paginazione, senza filtri per ragazzo, intervallo temporale, educatore o stato. Include anche gli annullati, ordinati per inizio e ID crescenti. I filtri sono rinviati; lo storico del ragazzo tramite attività svolte rimane incluso.
+
 Un appuntamento rappresenta un incontro programmato con data, orario di inizio, durata, un solo educatore incaricato e da 1 a 20 ragazzi distinti. La durata è un numero intero di minuti compreso fra 15 e 480 inclusi, senza obbligo di multipli di 15 o di un'ora: sono validi anche 17, 35 e 50 minuti.
 
 Non sono ammesse sovrapposizioni tra appuntamenti per lo stesso educatore o per uno qualsiasi dei ragazzi coinvolti. Sono ammessi appuntamenti consecutivi: fine alle 16:00 e inizio del successivo alle 16:00. Incontri contemporanei con educatori e ragazzi distinti sono consentiti.
