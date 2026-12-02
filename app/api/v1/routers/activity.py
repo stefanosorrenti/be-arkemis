@@ -1,0 +1,76 @@
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import (
+    get_expected_appointment_version,
+    require_educator,
+)
+from app.core.errors import AppError
+from app.db.session import get_db
+from app.schemas.activity import ActivityCreate, ActivityRead
+from app.services import activity as activity_service
+
+
+router = APIRouter(tags=["activities"])
+
+
+@router.post(
+    "/sessions/{session_id}/activities",
+    response_model=ActivityRead,
+    status_code=201,
+)
+def create_activity(
+    data: ActivityCreate,
+    response: Response,
+    session_id: int = Path(gt=0, le=2**63 - 1),
+    identity: dict = Depends(require_educator),
+    expected_appointment_version: int = Depends(
+        get_expected_appointment_version
+    ),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = activity_service.create_activity(
+            db,
+            session_id,
+            data,
+            expected_appointment_version,
+            identity,
+        )
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except AppError as exc:
+        if exc.code == "forbidden":
+            raise HTTPException(
+                status_code=403,
+                detail=exc.message,
+            )
+
+        if exc.code == "not_found":
+            raise HTTPException(
+                status_code=404,
+                detail=exc.message,
+            )
+
+        if exc.code in (
+            "stale_version",
+            "invalid_appointment_state",
+            "invalid_activity_participant",
+            "inactive_resource",
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=exc.message,
+            )
+
+        raise
+
+    response.headers["X-Resource-Version"] = str(result.version)
+    response.headers["X-Appointment-Version"] = str(
+        result.appointment_version
+    )
+    return result

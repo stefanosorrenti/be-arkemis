@@ -41,6 +41,12 @@ def get_expected_version(
     return version
 
 
+def get_expected_appointment_version(
+    values: list[str] = Header(alias="X-Expected-Appointment-Version"),
+) -> int:
+    return get_expected_version(values)
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict:
