@@ -1,18 +1,18 @@
 # API REST: contratti e priorità
 
-## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
+## MVP FLUSSO BASIC — aggiornato il 2 dicembre 2026
 
-Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
-Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
-Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+Rinviati: modifica degli appuntamenti scheduled, correzioni delle presenze già registrate (incluse transizioni completed/no_show e rimozione della sessione vuota tramite outcome), modifica delle attività, completamento delle scritture dei cataloghi, DELETE appuntamenti e rettifica storica di data/orario/educatore, PDF, ampliamenti account/auth e funzionalità P1. Restano disponibili elenco/creazione educatori e account demo. La progettazione delle funzioni rinviate è conservata, ma non costituisce un obbligo della demo.
 
 Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
 
-Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+La riduzione approvata il 2 dicembre prevale sui perimetri precedenti e sulle etichette P0 delle funzioni ora rinviate. Activity è un'attività svolta: nel BASIC si implementano creazione, lettura ed eliminazione, non il CRUD completo. Priorità: dettaglio e annullamento appuntamenti → prima registrazione presenze/sessione → attività → verifica integrata. Metodo invariato: codice semplice, proposta e approvazione file per file, piccoli passi con spiegazione.
 
 Stato: contratti aggiornati al 30 novembre 2026 per il traguardo essenziale del passo 4: login, access JWT 60 minuti, profilo e logout Bearer. Refresh, cambio password personale e formato uniforme degli errori rinviati; rotte login/profilo/logout implementate e verificate via HTTP, prova nell’interfaccia Postman ancora da eseguire.
 
@@ -204,18 +204,18 @@ Archiviazione solo esplicita tramite `{"is_archived":true}`. Il server registra 
 
 ## Appuntamenti — MVP FLUSSO BASIC
 
-Nel BASIC sono inclusi GET lista/dettaglio, POST, PATCH scheduled, cancellation e outcome. Le due righe correction e DELETE della matrice seguente sono progettazione futura, escluse dalla demo; le correzioni delle presenze via outcome restano incluse.
+Nel BASIC sono inclusi GET lista/dettaglio, POST, cancellation e prima registrazione outcome. PATCH scheduled, correction e DELETE della matrice seguente sono rinviate, così come le correzioni delle presenze già registrate. Le descrizioni di queste operazioni sono conservate come contratto futuro.
 
 | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|
 | GET /appointments | E/P | Solo limit e offset → 200 Page[AppointmentRead] |
 | GET /appointments/{appointment_id} | E/P | — → 200 AppointmentRead |
 | POST /appointments | E | AppointmentCreate → 201 AppointmentRead |
-| PATCH /appointments/{appointment_id} | E | AppointmentUpdate → 200 AppointmentRead |
+| PATCH /appointments/{appointment_id} (rinviata) | E | AppointmentUpdate → 200 AppointmentRead |
 | PATCH /appointments/{appointment_id}/correction | E | AppointmentCorrection → 200 AppointmentRead |
 | PUT /appointments/{appointment_id}/cancellation | E | — → 201 AppointmentRead; 200 se già annullato |
 | DELETE /appointments/{appointment_id} | E | — → 204 |
-| PUT /appointments/{appointment_id}/outcome | E | OutcomeWrite → 201 OutcomeRead; 200 per correzioni/ripetizioni |
+| PUT /appointments/{appointment_id}/outcome | E | OutcomeWrite → 201 OutcomeRead; 200 solo per ripetizione identica con versione corrente |
 
 AppointmentCreate: educator_id, starts_at, duration_minutes (intero 15–480), student_ids (da 1 a 20 ID positivi distinti). Stato iniziale scheduled, presenze NULL. Educatore e ragazzi devono essere attivi. Appuntamenti di gruppo hanno un solo operatore. Appuntamento e partecipazioni sono salvati insieme; non si crea una sessione alla prenotazione.
 
@@ -254,6 +254,8 @@ Esempio di body, dopo la fine del nuovo intervallo e senza conflitti:
 Con la versione corrente, risposta 200 AppointmentRead aggiornato; la versione aumenta soltanto se i valori cambiano. Un errore annulla tutta la correzione.
 
 ### Esito e presenze — P0
+
+Perimetro corrente del 2 dicembre: prima registrazione da scheduled, solo da ends_at in poi, con elenco completo delle presenze. Almeno un presente produce completed e crea la sessione; tutti assenti produce no_show senza sessione. Una ripetizione identica con versione corrente conserva il comportamento senza modifiche (200); una versione superata dà 409 stale_version. Cambiare presenze già registrate o passare fra completed e no_show è rinviato: richiesta di modifica su incontro concluso dà 409 invalid_appointment_state. Non si rimuove la sessione nel BASIC, neppure eliminando l'ultima attività. Le regole di correzione nei paragrafi seguenti sono soltanto progettazione futura.
 
 OutcomeWrite: attendances, lista da 1 a 20 elementi con esattamente tutti i partecipanti, una volta ciascuno. Ogni elemento contiene student_id e status (present oppure absent). Richiede X-Expected-Version dell'appuntamento, ricavata da AppointmentRead o dalla precedente risposta di esito/attività.
 
@@ -295,15 +297,15 @@ Esempi: creazione `{"name":"Matematica"}`; disattivazione `{"is_active":false}`;
 
 Eliminazione solo se first_used_at è NULL e non esistono riferimenti: per subjects da attività e documenti, per activity_types dalle sole attività. Altrimenti 409 catalog_already_used, dopo la verifica della versione attesa. can_delete è un suggerimento per il client, non sostituisce il controllo transazionale. Cancellare o riclassificare tutti i documenti/attività non azzera first_used_at. Anche un documento non associato a ragazzi rende utilizzata la materia. 409 anche per nome duplicato.
 
-## Attività svolte e storico — CRUD incluso nel MVP FLUSSO BASIC
+## Attività svolte e storico — creazione, lettura ed eliminazione nel BASIC
 
-Sono richieste tutte le quattro operazioni P0 della matrice seguente. GET /activities con filtri session_id/student_id fornisce i dettagli e lo storico; il dettaglio singolo P1 resta rinviato. Queste attività sono distinte dalle tipologie precompilate.
+Sono richieste POST, GET per session_id/student_id e DELETE. PATCH attività è rinviata; ActivityUpdate e le sue regole restano progettazione futura. Per correggere un'attività si può eliminarla e reinserirla. Il dettaglio singolo P1 resta rinviato. Queste attività sono distinte dalle tipologie precompilate.
 
 | Priorità | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|---|
 | P0 | GET /activities | E/P | Filtri → 200 Page[ActivityRead] |
 | P0 | POST /sessions/{session_id}/activities | E | ActivityCreate → 201 ActivityRead |
-| P0 | PATCH /activities/{activity_id} | E | ActivityUpdate → 200 ActivityRead |
+| Rinviata | PATCH /activities/{activity_id} | E | ActivityUpdate → 200 ActivityRead |
 | P0 | DELETE /activities/{activity_id} | E | — → 204 |
 | P1 | GET /activities/{activity_id} | E/P | — → 200 ActivityRead |
 

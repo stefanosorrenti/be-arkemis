@@ -1,18 +1,18 @@
 # Architettura tecnica e piano di implementazione
 
-## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
+## MVP FLUSSO BASIC — aggiornato il 2 dicembre 2026
 
-Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
-Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
-Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+Rinviati: modifica degli appuntamenti scheduled, correzioni delle presenze già registrate (incluse transizioni completed/no_show e rimozione della sessione vuota tramite outcome), modifica delle attività, completamento delle scritture dei cataloghi, DELETE appuntamenti e rettifica storica di data/orario/educatore, PDF, ampliamenti account/auth e funzionalità P1. Restano disponibili elenco/creazione educatori e account demo. La progettazione delle funzioni rinviate è conservata, ma non costituisce un obbligo della demo.
 
 Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
 
-Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+La riduzione approvata il 2 dicembre prevale sui perimetri precedenti e sulle etichette P0 delle funzioni ora rinviate. Activity è un'attività svolta: nel BASIC si implementano creazione, lettura ed eliminazione, non il CRUD completo. Priorità: dettaglio e annullamento appuntamenti → prima registrazione presenze/sessione → attività → verifica integrata. Metodo invariato: codice semplice, proposta e approvazione file per file, piccoli passi con spiegazione.
 
 Stato: Fase 4, primo momento completato. Piano e metodo approvati il 25 novembre 2026, integrati con correzioni storiche, versioni, tracciabilità minima e limiti approvati il 26 novembre 2026. Schemas e services confermati, scripts escluso, configurazione tramite os.environ. Secondo momento: passi 1–3 autorizzati e completati il 27 novembre 2026. Baseline aggiornata dal proprietario a Python 3.12/PostgreSQL 16 esistenti. Ultimo aggiornamento: 30 novembre 2026 (perimetro auth ridotto approvato; refresh/cookie e cambio password personale rinviati). Stato implementato e verifiche in [05-stato-lavori.md](05-stato-lavori.md).
 
@@ -377,13 +377,13 @@ Il piano originario del 25 novembre è aggiornato dal MVP FLUSSO BASIC approvato
 | Completato | Passi 1–4: base tecnica, SQL/demo, ORM e auth essenziale | Riutilizzare; funzioni auth rinviate restano fuori perimetro |
 | Completato | Passo 5: account essenziali e ragazzi | Flussi ragazzi verificati in Postman; riutilizzare lettura educatori e account demo |
 | Sufficiente per la demo | Passo 6: cataloghi | GET materie/tipologie e dati precompilati disponibili; scritture esistenti conservate ma escluse dalla demo, sviluppo sospeso |
-| 1 | Passo 7: agenda | POST con ragazzi, GET lista/dettaglio, PATCH scheduled, annullamento; limiti, conflitti, versioni e tracciabilità. DELETE appuntamenti e correction rinviate |
-| 2 | Passo 8a: esito e sessioni | Presenze complete da fine incontro, completed/no_show, sessione automatica; correzioni, protezione delle attribuzioni e rimozione della sola sessione vuota via outcome |
-| 3 | Passo 8b: attività svolte | POST, GET lista per sessione/ragazzo, PATCH e DELETE; soli presenti, cataloghi attivi, primo utilizzo, versioni padre/attività e autori |
+| 1 | Passo 7: agenda | POST con ragazzi, GET lista/dettaglio e annullamento; limiti, conflitti, versioni e tracciabilità. PATCH, DELETE e correction rinviate |
+| 2 | Passo 8a: esito e sessioni | Prima registrazione presenze complete da fine incontro, completed/no_show e sessione automatica; correzioni/rimozione sessione rinviate |
+| 3 | Passo 8b: attività svolte | POST, GET lista per sessione/ragazzo e DELETE; soli presenti, cataloghi attivi, primo utilizzo, versioni padre/attività e autori. PATCH rinviata |
 | Rinviato | Passo 9: PDF | Nessun lavoro per la demo; progettazione conservata |
-| 4 | Passo 10: verifica integrata | Demo completa in Postman, due ruoli, errori, conflitti, versioni, correzioni, storico e concorrenza pertinente; documentazione finale |
+| 4 | Passo 10: verifica integrata | Demo completa in Postman, due ruoli, errori, conflitti, versioni, storico e concorrenza pertinente; documentazione finale |
 
-Primo intervento: proporre AppointmentCreate in app/schemas/appointment.py. Non creare in anticipo moduli vuoti. Le prove delle correzioni delle presenze che dipendono dalle attività saranno completate dopo il passo 8b. In demo usare un appuntamento già terminato per registrare l'esito, senza allentare il controllo ends_at.
+Punto corrente: POST e lista appuntamenti completate; prossimo servizio get_appointment per il dettaglio. Non creare in anticipo moduli vuoti. In demo usare un appuntamento già terminato per registrare l'esito, senza allentare il controllo ends_at. Correzioni delle presenze escluse dal percorso demo del 2 dicembre.
 
 ### Quattro blocchi essenziali approvati — 30 novembre 2026
 

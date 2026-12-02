@@ -1,26 +1,30 @@
 # Stato dei lavori e istruzioni di ripresa
 
-## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
+## MVP FLUSSO BASIC — aggiornato il 2 dicembre 2026
 
-Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
-Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
-Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+Rinviati: modifica degli appuntamenti scheduled, correzioni delle presenze già registrate (incluse transizioni completed/no_show e rimozione della sessione vuota tramite outcome), modifica delle attività, completamento delle scritture dei cataloghi, DELETE appuntamenti e rettifica storica di data/orario/educatore, PDF, ampliamenti account/auth e funzionalità P1. Restano disponibili elenco/creazione educatori e account demo. La progettazione delle funzioni rinviate è conservata, ma non costituisce un obbligo della demo.
 
 Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
 
-Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+La riduzione approvata il 2 dicembre prevale sui perimetri precedenti e sulle etichette P0 delle funzioni ora rinviate. Activity è un'attività svolta: nel BASIC si implementano creazione, lettura ed eliminazione, non il CRUD completo. Priorità: dettaglio e annullamento appuntamenti → prima registrazione presenze/sessione → attività → verifica integrata. Metodo invariato: codice semplice, proposta e approvazione file per file, piccoli passi con spiegazione.
 
 Aggiornato: **2 dicembre 2026**. Questo file permette di riprendere in una nuova chat; riassume stato e accordi senza sostituire le specifiche.
 
 ## Punto esatto di ripresa
 
+Riduzione del 2 dicembre approvata: dettaglio appuntamento mantenuto (servizio get_appointment già proposto, non implementato); modifica appuntamento rinviata; annullamento e prima registrazione delle presenze mantenuti; correzioni presenze rinviate; attività con creazione, elenco per sessione/ragazzo ed eliminazione, modifica rinviata. Le indicazioni storiche sottostanti su correzioni e CRUD completo sono superate. Aggiornati README e specifiche 01–04, senza modifiche Python, schema DB o dati e senza nuove prove applicative. Prossimo piccolo passo: implementazione del servizio di dettaglio dopo conferma sul codice proposto. Conservare il metodo file per file e le scritture dei cataloghi fuori demo.
+
 **Punto corrente: MVP FLUSSO BASIC approvato.** Ragazzi completati con prove Postman confermate. GET e POST dei due cataloghi già verificate anche in Postman; PATCH materie implementata e verificata via HTTP, Postman non confermato e ora fuori dal percorso demo. Le scritture esistenti dei cataloghi restano disponibili. Il lavoro sui cataloghi si ferma qui.
 
-**GET /appointments completata per i flussi verificati: HTTP riuscito e controlli Postman confermati dal proprietario. Prossimo piccolo passo: proposta del servizio get_appointment per il dettaglio.** Soluzione mista completata fino alla rotta: proprietà ORM, schemi con alias e servizio paginato con model_validate. POST già confermata in Postman e nuovamente verificata via HTTP dopo le modifiche agli schemi. AppointmentListParams contiene soltanto limit e offset. Dettaglio, modifica e annullamento ancora assenti. Procedere a piccoli passi con spiegazione, fermandosi fra i passi.
+**GET /appointments completata per i flussi verificati: HTTP riuscito e controlli Postman confermati dal proprietario. Prossimo piccolo passo: ripresentare il codice di get_appointment per conferma prima di implementarlo.** Il dettaglio è mantenuto nel perimetro, ma la funzione non è ancora presente. Proposta già discussa: select per ID con gli stessi eager load della lista, AppError not_found se assente e AppointmentRead.model_validate nella transazione. POST e lista completate; restano dettaglio e annullamento, mentre la modifica è rinviata. AppointmentListParams contiene soltanto limit e offset.
+
+Preferenze didattiche: il proprietario sta imparando Python/FastAPI; spiegare ogni piccolo passo e fermarsi prima del successivo. Preferire funzioni normali a lambda e classmethod quando possibile. Conservare la soluzione mista approvata: proprietà ORM duration_minutes/session_id, AliasPath per nomi dei partecipanti, validation_alias per gli autori, from_attributes e validate_by_name per mantenere la POST manuale compatibile. Ordinamento con participant_student_id, senza lambda. Non ricostruire il doppio ciclo manuale della lista; servizio e GET esistenti sono già verificati. Non implementare automaticamente nuove rotte o funzioni sulla base della sola approvazione del perimetro.
 
 Il proprietario ha confermato riusciti tutti i controlli Postman dell'elenco: lista/campi/ordine, paginazione e pagina vuota, stati, accesso dei due ruoli, parametri invalidi e filtri rinviati rifiutati, confronto con la risposta POST, autenticazione e logout/revoca. Sono esiti riferiti dal proprietario, distinti dalle prove HTTP dell'assistente; nessuna nuova prova eseguita in occasione della conferma. Concorrenza ancora non verificata. Aggiornata soltanto la documentazione; nessuna implementazione del passo successivo.
 
@@ -65,10 +69,10 @@ Verifica HTTP reale WSL/Uvicorn/PostgreSQL riuscita in 36 richieste: OpenAPI/201
 | Priorità | Blocco | Stato e lavoro richiesto |
 |---|---|---|
 | Base pronta | Auth, account essenziali, ragazzi, lettura cataloghi | Riutilizzare; niente nuove funzioni per sbloccare la demo |
-| 1 | Agenda | Creazione con ragazzi, elenco/dettaglio, modifica scheduled e annullamento; permessi, versioni, limiti e conflitti |
-| 2 | Esito e sessioni | Presenze complete, completed/no_show, sessione automatica e correzioni/rimozione della sessione vuota secondo contratto |
-| 3 | Attività svolte | Creazione, lista per sessione/ragazzo, modifica ed eliminazione, attribuzioni ai presenti, materie/tipologie attive e versioni padre/attività |
-| 4 | Verifica integrata | Percorso Postman completo, due ruoli, conflitti, versioni, correzioni e storico; concorrenza pertinente ancora da verificare |
+| 1 | Agenda | Creazione e lista completate; restano dettaglio e annullamento. Modifica rinviata; permessi, versioni, limiti e conflitti conservati |
+| 2 | Esito e sessioni | Prima registrazione presenze complete, completed/no_show e sessione automatica; correzioni e rimozione sessione rinviate |
+| 3 | Attività svolte | Creazione, lista per sessione/ragazzo ed eliminazione, attribuzioni ai presenti, cataloghi attivi e versioni padre/attività; modifica rinviata |
+| 4 | Verifica integrata | Percorso Postman incluso, due ruoli, conflitti, versioni e storico; concorrenza pertinente ancora da verificare |
 
 La riduzione aggiorna soltanto pianificazione e documentazione: nessun codice o dato modificato, nessun nuovo test eseguito per applicarla. Le modifiche applicative già presenti della PATCH materie sono preservate. Dettagli storici sotto: i vecchi “prossimi passi” relativi ai cataloghi sono superati da questo punto di ripresa.
 

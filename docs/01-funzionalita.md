@@ -1,18 +1,18 @@
 # Specifiche funzionali dello studio pedagogico
 
-## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
+## MVP FLUSSO BASIC — aggiornato il 2 dicembre 2026
 
-Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
-Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
-Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+Rinviati: modifica degli appuntamenti scheduled, correzioni delle presenze già registrate (incluse transizioni completed/no_show e rimozione della sessione vuota tramite outcome), modifica delle attività, completamento delle scritture dei cataloghi, DELETE appuntamenti e rettifica storica di data/orario/educatore, PDF, ampliamenti account/auth e funzionalità P1. Restano disponibili elenco/creazione educatori e account demo. La progettazione delle funzioni rinviate è conservata, ma non costituisce un obbligo della demo.
 
 Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
 
-Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+La riduzione approvata il 2 dicembre prevale sui perimetri precedenti e sulle etichette P0 delle funzioni ora rinviate. Activity è un'attività svolta: nel BASIC si implementano creazione, lettura ed eliminazione, non il CRUD completo. Priorità: dettaglio e annullamento appuntamenti → prima registrazione presenze/sessione → attività → verifica integrata. Metodo invariato: codice semplice, proposta e approvazione file per file, piccoli passi con spiegazione.
 
 Stato: requisiti validati con successiva riduzione del passo 4 approvata il 30 novembre 2026: primo traguardo di autenticazione essenziale; refresh, cambio password personale e formato uniforme degli errori rinviati. Il perimetro corrente dei domini è quello del MVP FLUSSO BASIC sopra definito.
 
@@ -173,14 +173,14 @@ Tutti gli educatori possono modificare ed eliminare i file condivisi, coerenteme
 
 1. Accedere come educatore con un account demo; registrare un ragazzo e assegnargli l'educatore di riferimento.
 2. Creare un appuntamento individuale o di gruppo scegliendo ragazzi, educatore, data e durata. Appuntamento e partecipazioni vengono salvati insieme, con controllo dei conflitti.
-3. Consultare e modificare l'appuntamento scheduled; mostrare l'annullamento su un appuntamento separato, conservandolo nello storico.
+3. Consultare elenco e dettaglio dell'appuntamento; mostrare l'annullamento su un appuntamento separato, conservandolo nello storico. La modifica è rinviata.
 4. Per un incontro già terminato, registrare tutte le presenze: almeno un presente crea la sessione e completed; tutti assenti produce no_show senza sessione. Nessuna sessione manuale o chiusura automatica.
-5. Aggiungere attività ai presenti, selezionando materia e tipologia precompilate e inserendo una descrizione. Modificare contenuto/attribuzioni ed eliminare un'attività di prova.
-6. Correggere le presenze secondo le regole concordate: non rendere assente chi ha attività attribuite; per passare a tutti assenti occorre una sessione vuota. Nessuna eliminazione automatica delle attività.
+5. Aggiungere attività ai presenti, selezionando materia e tipologia precompilate e inserendo una descrizione. Eliminare un'attività di prova; per correggerla si può reinserirla.
+6. Le presenze già registrate restano invariate: correzioni dell'esito e rimozione della sessione sono rinviate. Eliminare l'ultima attività conserva sessione ed esito.
 7. Consultare le attività per sessione e lo storico del ragazzo, anche come pedagogista in sola lettura. Mostrare rifiuto delle versioni superate e dei permessi insufficienti.
 8. Mostrare archiviazione/riattivazione del ragazzo già implementate, rispettando il blocco se esistono appuntamenti scheduled futuri o in corso.
 
-### Esempi di correzione delle presenze
+### Esempi di correzione delle presenze — rinviati oltre il BASIC
 
 | Situazione | Operazione consentita e risultato |
 |---|---|
@@ -216,9 +216,9 @@ Le regole per un eventuale impiego reale, comprese durata di conservazione ed el
 
 ## Priorità di realizzazione
 
-1. Agenda: creazione con partecipanti, elenco/dettaglio, modifica scheduled e annullamento.
-2. Esito, presenze e sessioni automatiche con le correzioni già concordate.
-3. Attività svolte: creazione, consultazione/storico, modifica ed eliminazione.
+1. Agenda: creazione con partecipanti, elenco/dettaglio e annullamento.
+2. Prima registrazione esito/presenze e sessione automatica; correzioni rinviate.
+3. Attività svolte: creazione, consultazione/storico ed eliminazione; modifica rinviata.
 4. Verifica integrata del flusso completo e dei vincoli.
 
 Ragazzi e letture dei cataloghi sono già pronti. Le scritture dei cataloghi restano fuori demo; le operazioni già realizzate non vengono rimosse. PDF, DELETE appuntamenti, rettifiche storiche dell'orario/educatore, ampliamenti account/auth e P1 sono rinviati. Permessi, versioni, tracciabilità, transazioni e limiti restano necessari per ogni operazione inclusa.

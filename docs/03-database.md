@@ -1,24 +1,26 @@
 # Database: modello concettuale e tecnico
 
-## MVP FLUSSO BASIC — approvato il 1 dicembre 2026
+## MVP FLUSSO BASIC — aggiornato il 2 dicembre 2026
 
-Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → esito/presenze e sessione automatica → inserimento, consultazione, modifica ed eliminazione delle attività svolte → storico del ragazzo.
+Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata (assegnazione, modifica, archiviazione/riattivazione); agenda con creazione, elenco/dettaglio, modifica degli appuntamenti scheduled e annullamento; presenze, correzioni dell'esito e creazione/rimozione della sessione vuota secondo le regole già concordate; gestione completa delle attività svolte. L'annullamento dell'appuntamento resta distinto dall'archiviazione del ragazzo. Non si introduce un CRUD autonomo delle sessioni.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
-Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, il cui CRUD resta incluso.
+Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
-Rinviati: completamento delle scritture dei cataloghi, DELETE degli appuntamenti e rettifica storica di data/orario/educatore degli incontri conclusi, intera area PDF, ampliamenti della gestione account, funzioni auth già rinviate e funzionalità P1. Restano disponibili elenco/creazione educatori già realizzati e account demo. Le correzioni delle presenze tramite outcome restano incluse.
+Rinviati: modifica degli appuntamenti scheduled, correzioni delle presenze già registrate (incluse transizioni completed/no_show e rimozione della sessione vuota tramite outcome), modifica delle attività, completamento delle scritture dei cataloghi, DELETE appuntamenti e rettifica storica di data/orario/educatore, PDF, ampliamenti account/auth e funzionalità P1. Restano disponibili elenco/creazione educatori e account demo. La progettazione delle funzioni rinviate è conservata, ma non costituisce un obbligo della demo.
 
 Restano obbligatori permessi, revoca auth, versioni, transazioni, limiti, conflitti di orario, coerenza dei partecipanti/presenti, tracciabilità e primo utilizzo dei cataloghi. Si conservano tabelle, modelli, dati, dipendenze e codice esistenti; nessun reset del database o riesecuzione di init.sql. Usare dati fittizi senza legare il codice a ID o nomi demo.
 
-Questa decisione prevale sui precedenti perimetri e sulle etichette P0 delle funzioni rinviate, la cui progettazione resta conservata per il futuro. Priorità: agenda → presenze/sessioni → attività svolte complete → verifica finale integrata. Metodo invariato: proposta e approvazione del codice file per file. Prossimo intervento: proposta di AppointmentCreate, non implementazione automatica.
+La riduzione approvata il 2 dicembre prevale sui perimetri precedenti e sulle etichette P0 delle funzioni ora rinviate. Activity è un'attività svolta: nel BASIC si implementano creazione, lettura ed eliminazione, non il CRUD completo. Priorità: dettaglio e annullamento appuntamenti → prima registrazione presenze/sessione → attività → verifica integrata. Metodo invariato: codice semplice, proposta e approvazione file per file, piccoli passi con spiegazione.
 
 Stato: modello consolidato, integrato con autenticazione, correzioni storiche, versioni e tracciabilità minima approvate. Ultimo aggiornamento: 30 novembre 2026 (traguardo auth essenziale senza refresh; schema invariato).
 
 Riferimento funzionale: [01-funzionalita.md](01-funzionalita.md). Contratti e priorità: [04-api.md](04-api.md). La progettazione tecnica e il piano approvato della Fase 4 sono in [02-architettura-tecnica.md](02-architettura-tecnica.md). Il 27 novembre 2026 sono stati completati i passi 1–3 con Python 3.12/PostgreSQL 16: le 12 tabelle sono implementate in sql/init.sql, inizializzate con dati fittizi in be_arkemis e mappate in app/models. Engine e Session sono presenti; API e regole dei servizi restano da implementare. Il traguardo ridotto del passo 4 è approvato; codice da proporre e approvare blocco per blocco. Stato effettivo in [05-stato-lavori.md](05-stato-lavori.md).
 
 ## Scelte generali
+
+Per il BASIC ridotto il 2 dicembre, nessuna tabella, relazione o vincolo viene eliminato. I paragrafi su modifica appuntamenti/attività, correzioni delle presenze e rimozione della sessione descrivono funzionalità future. Il percorso corrente crea la sessione soltanto al primo esito con presenti; la cancellazione dell'ultima attività conserva sessione ed esito. Le versioni e la tracciabilità restano applicate alle scritture incluse.
 
 Il modello contiene 12 tabelle: le 11 già definite (incluse tre tabelle ponte), più auth_sessions per revoca dell'autenticazione e futuro refresh. Un solo studio non richiede una tabella multi-studio. I gruppi sono i partecipanti degli appuntamenti, senza identità autonoma. Educatore di riferimento ed educatore incaricato dell'appuntamento sono distinti: sostituzioni e riassegnazioni non riscrivono lo storico.
 
