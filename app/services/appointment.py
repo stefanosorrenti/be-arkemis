@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -222,3 +222,111 @@ def get_appointment(
         result = AppointmentRead.model_validate(appointment)
 
     return result
+
+
+def cancel_appointment(
+    db: Session,
+    appointment_id: int,
+    expected_version: int,
+    identity: dict,
+) -> tuple[AppointmentRead, bool]:
+    with db.begin():
+        # 1. Lock the appointment.
+        appointment = db.get(
+            Appointment,
+            appointment_id,
+            with_for_update=True,
+        )
+
+        if appointment is None:
+            raise AppError(
+                "not_found",
+                "Appuntamento non trovato.",
+            )
+
+        # 2. Lock the users and check authentication.
+        users = db.scalars(
+            select(User)
+            .where(
+                User.id.in_([
+                    identity["user_id"],
+                    appointment.educator_id,
+                ])
+            )
+            .order_by(User.id)
+            .with_for_update()
+        ).all()
+
+        users_by_id = {user.id: user for user in users}
+        actor = users_by_id.get(identity["user_id"])
+        check_actor(actor, identity)
+
+        auth_session = db.get(
+            AuthSession,
+            identity["session_id"],
+            with_for_update=True,
+        )
+        check_auth_session(auth_session, actor)
+
+        if actor.role != "educator":
+            raise AppError(
+                "forbidden",
+                "Operazione non consentita.",
+            )
+
+        # 3. Check the version and appointment status.
+        if appointment.version != expected_version:
+            raise AppError(
+                "stale_version",
+                "L'appuntamento è stato modificato. Ricarica i dati.",
+            )
+
+        if appointment.status not in ("scheduled", "cancelled"):
+            raise AppError(
+                "invalid_appointment_state",
+                "Non è possibile annullare un appuntamento concluso.",
+            )
+
+        changed = appointment.status == "scheduled"
+
+        if changed:
+            # 4. Lock the participants' student records.
+            student_ids = select(AppointmentStudent.student_id).where(
+                AppointmentStudent.appointment_id == appointment.id
+            )
+
+            db.scalars(
+                select(Student)
+                .where(Student.id.in_(student_ids))
+                .order_by(Student.id)
+                .with_for_update()
+            ).all()
+
+            # 5. Record the cancellation.
+            now = datetime.now(UTC)
+
+            appointment.status = "cancelled"
+            appointment.cancelled_at = now
+            appointment.updated_at = now
+            appointment.updated_by = actor.id
+            appointment.version += 1
+
+            db.flush()
+
+        # 6. Load the related data and prepare the response.
+        appointment = db.scalar(
+            select(Appointment)
+            .where(Appointment.id == appointment_id)
+            .options(
+                joinedload(Appointment.educator),
+                joinedload(Appointment.updated_by_user),
+                joinedload(Appointment.outcome_updated_by_user),
+                joinedload(Appointment.study_session),
+                selectinload(Appointment.participants)
+                .joinedload(AppointmentStudent.student),
+            )
+        )
+
+        result = AppointmentRead.model_validate(appointment)
+
+    return result, changed

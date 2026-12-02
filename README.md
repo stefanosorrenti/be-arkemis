@@ -21,7 +21,7 @@ Backend per uno studio pedagogico. Stato aggiornato in [docs/05-stato-lavori.md]
 | Ordine | Lavoro | Stato |
 |---|---|---|
 | Base pronta | Auth, account demo, gestione ragazzi, liste materie/tipologie | Implementato; riutilizzare |
-| 1 | Agenda: creazione, elenco/dettaglio e annullamento | POST e lista confermate; dettaglio verificato HTTP, Postman da confermare; resta annullamento |
+| 1 | Agenda: creazione, elenco/dettaglio e annullamento | POST e lista confermate; dettaglio verificato HTTP e accettato senza ripetizione Postman; annullamento verificato HTTP, Postman non eseguito |
 | 2 | Prima registrazione presenze/esito e sessione automatica | Da implementare; correzioni rinviate |
 | 3 | Attività svolte: creazione, consultazione ed eliminazione | Da implementare; modifica rinviata |
 | 4 | Prove Postman integrate e verifica dei vincoli/concorrenza pertinenti | Da completare |
@@ -357,7 +357,7 @@ Queste prove non verificano ancora la concorrenza. Le prove degli appuntamenti a
 
 ### Elenco appuntamenti — verifica Postman
 
-GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offset. Prove HTTP dell'assistente riuscite e controlli Postman confermati dal proprietario; concorrenza ancora non verificata. Base URL http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o header di versione. Riavviare il server se necessario. Disponibile anche il dettaglio singolo; annullamento ancora da implementare e modifica rinviata.
+GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offset. Prove HTTP dell'assistente riuscite e controlli Postman confermati dal proprietario; concorrenza ancora non verificata. Base URL http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o header di versione. Riavviare il server se necessario. Disponibili anche dettaglio singolo e annullamento; modifica rinviata.
 
 1. **Lista predefinita:** GET {{base_url}}/appointments con token educatore: 200, items/total/limit/offset, limit=20 e offset=0. Al massimo 20 elementi; total conta tutti gli appuntamenti. Ordinamento starts_at e id crescente. Ogni elemento conserva i campi della POST, con partecipanti ordinati per student_id; niente updated_by_user o outcome_updated_by_user nel JSON.
 2. **Paginazione:** GET /appointments?limit=1&offset=0 e poi offset=1. Se ci sono almeno due appuntamenti, un elemento per pagina con ID diversi e stesso total, in assenza di scritture fra le richieste. Provare limit=100. Con offset maggiore di total: 200, items=[] e total conservato, non 404.
@@ -369,7 +369,7 @@ GET /api/v1/appointments disponibile per entrambi i ruoli, con soli limit e offs
 
 ### Dettaglio appuntamento — verifica Postman
 
-GET /api/v1/appointments/{appointment_id} disponibile per entrambi i ruoli. Verifica HTTP dell'assistente riuscita; controlli Postman da confermare. Usare base_url=http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o X-Expected-Version. Riavviare il server se necessario. Scegliere gli ID dalla lista esistente, senza presumere ID demo fissi.
+GET /api/v1/appointments/{appointment_id} disponibile per entrambi i ruoli. Verifica HTTP dell'assistente riuscita e accettata dal proprietario come sufficiente; Postman non eseguito per scelta concordata. I controlli seguenti restano facoltativi. Usare base_url=http://127.0.0.1:8000/api/v1, Bearer valido, nessun body o X-Expected-Version. Riavviare il server se necessario. Scegliere gli ID dalla lista esistente, senza presumere ID demo fissi.
 
 1. **Dettaglio e confronto:** GET {{base_url}}/appointments/{{appointment_id}} dà 200 e un singolo oggetto, senza items/total. Confrontarlo con lo stesso elemento della lista: a dati invariati deve coincidere, inclusi partecipanti ordinati, autori, timestamp, campi null e version.
 2. **Stati:** ripetere su scheduled, completed, no_show e cancelled presenti nella lista. Anche un appuntamento annullato resta consultabile; presenze e session_id devono coincidere con la lista.
@@ -377,6 +377,15 @@ GET /api/v1/appointments/{appointment_id} disponibile per entrambi i ruoli. Veri
 4. **Assente e ID invalidi:** un ID positivo entro BIGINT verificato assente dà 404 con {"detail":"Appuntamento non trovato."}. Provare separatamente 0, -1, abc, 1.5 e 9223372036854775808: atteso 422 con {"detail":"I dati inviati non sono validi."}.
 5. **Autenticazione:** senza Bearer o con token errato, atteso 401 con WWW-Authenticate: Bearer. Effettuare logout con ciascun token usato: 204; riutilizzarlo sul dettaglio dà 401. Le sessioni Postman restano nel database revocate. Non è una prova di concorrenza.
 
+### Annullamento appuntamento — verifica Postman
+
+Disponibile PUT /api/v1/appointments/{appointment_id}/cancellation, solo educatori. Verifica HTTP dell'assistente riuscita; Postman non eseguito. Base URL http://127.0.0.1:8000/api/v1, Bearer valido, nessun body, header X-Expected-Version con la versione corrente. Usare un appuntamento fittizio scheduled creato appositamente: l'annullamento è persistente e non reversibile. Non scegliere un appuntamento da conservare programmato.
+
+1. **Primo annullamento:** leggere ID/versione, inviare PUT con X-Expected-Version corrente. Atteso 201, status=cancelled, cancelled_at valorizzato, versione incrementata di uno e header X-Resource-Version uguale. Autore dell'operazione e updated_at aggiornati; partecipanti e orari conservati. Dettaglio e lista mostrano lo stesso risultato, anche al pedagogista.
+2. **Ripetizione:** ripetere con la nuova versione: 200, stessi dati, versione e date. Reinviare la versione precedente: 409 senza modifiche.
+3. **Stati e permessi:** completed/no_show con versione corrente danno 409; pedagogista dà 403. ID positivo entro BIGINT verificato assente dà 404. Nessun appuntamento viene eliminato.
+4. **Validazione:** header mancante, 0, -1, abc, 1.5, 1,1 oppure duplicato danno 422. ID 0, -1, abc, 1.5 o 9223372036854775808 danno 422 con autenticazione valida.
+5. **Agenda e autenticazione:** una nuova prenotazione può riusare l'intervallo annullato se non ci sono altri conflitti; resta salvata se la si crea. Senza token, con token errato o dopo logout: 401 con WWW-Authenticate: Bearer. Le sessioni Postman restano revocate nel database. Non è una verifica di concorrenza.
 ## Versionamento
 
 Regola del proprietario, 27 novembre 2026: **commit, push e ogni altra operazione di versionamento spettano solo ed esclusivamente al proprietario.** L'assistente modifica i file autorizzati, ma non esegue operazioni che cambiano indice/staging, cronologia, branch, tag, worktree, configurazione o remoti Git: inclusi add, commit/amend, push, pull/fetch, merge/rebase, cherry-pick, reset/restore/checkout/switch, stash e creazione/eliminazione di branch o tag. Sono consentite soltanto consultazioni di sola lettura, come status, diff e log. L'autorizzazione a implementare un passo non delega il versionamento. Questa regola vale anche nelle nuove chat.
