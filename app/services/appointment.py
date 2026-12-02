@@ -1,8 +1,8 @@
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.errors import AppError
 from app.models import (
@@ -14,9 +14,11 @@ from app.models import (
 )
 from app.schemas.appointment import (
     AppointmentCreate,
+    AppointmentListParams,
     AppointmentRead,
     ParticipantRead,
 )
+from app.schemas.common import Page
 from app.schemas.user import ActorRead, EducatorRead
 from app.services.auth_checks import check_actor, check_auth_session
 from app.services.student import check_assigned_educator
@@ -152,5 +154,42 @@ def create_appointment(
             )
 
         raise
+
+    return result
+
+
+def list_appointments(
+    db: Session,
+    params: AppointmentListParams,
+) -> Page[AppointmentRead]:
+    with db.begin():
+        total = db.scalar(
+            select(func.count()).select_from(Appointment)
+        )
+
+        appointments = db.scalars(
+            select(Appointment)
+            .options(
+                joinedload(Appointment.educator),
+                joinedload(Appointment.updated_by_user),
+                joinedload(Appointment.outcome_updated_by_user),
+                joinedload(Appointment.study_session),
+                selectinload(Appointment.participants)
+                .joinedload(AppointmentStudent.student),
+            )
+            .order_by(Appointment.starts_at, Appointment.id)
+            .limit(params.limit)
+            .offset(params.offset)
+        ).all()
+
+        result = Page[AppointmentRead](
+            items=[
+                AppointmentRead.model_validate(a)
+                for a in appointments
+            ],
+            total=total,
+            limit=params.limit,
+            offset=params.offset,
+        )
 
     return result

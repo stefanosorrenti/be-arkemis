@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal, Self
 
 from pydantic import (
+    AliasPath,
     AwareDatetime,
     BaseModel,
     BeforeValidator,
@@ -49,13 +50,31 @@ class AppointmentCreate(BaseModel):
 
 
 class ParticipantRead(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True,
+        validate_by_name=True,
+    )
+
     student_id: int
-    first_name: str
-    last_name: str
+    first_name: str = Field(
+        validation_alias=AliasPath("student", "first_name")
+    )
+    last_name: str = Field(
+        validation_alias=AliasPath("student", "last_name")
+    )
     attendance: Literal["present", "absent"] | None
 
 
+def participant_student_id(participant: ParticipantRead) -> int:
+    return participant.student_id
+
+
 class AppointmentRead(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True,
+        validate_by_name=True,
+    )
+
     id: int
     educator: EducatorRead
     starts_at: datetime
@@ -67,7 +86,23 @@ class AppointmentRead(BaseModel):
     participants: list[ParticipantRead]
     created_at: datetime
     updated_at: datetime
-    updated_by: ActorRead
-    outcome_updated_by: ActorRead | None
+    updated_by: ActorRead = Field(
+        validation_alias="updated_by_user"
+    )
+    outcome_updated_by: ActorRead | None = Field(
+        validation_alias="outcome_updated_by_user"
+    )
     outcome_updated_at: datetime | None
     version: int
+
+    @model_validator(mode="after")
+    def sort_participants(self) -> Self:
+        self.participants.sort(key=participant_student_id)
+        return self
+
+
+class AppointmentListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)

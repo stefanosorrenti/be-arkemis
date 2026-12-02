@@ -69,6 +69,18 @@ class Appointment(Base):
         back_populates="appointment", passive_deletes="all"
     )
 
+    @property
+    def duration_minutes(self) -> int:
+        duration = self.ends_at - self.starts_at
+        return int(duration.total_seconds() // 60)
+
+    @property
+    def session_id(self) -> int | None:
+        if self.study_session is None:
+            return None
+
+        return self.study_session.appointment_id
+
 
 class AppointmentStudent(Base):
     __tablename__ = "appointment_students"
