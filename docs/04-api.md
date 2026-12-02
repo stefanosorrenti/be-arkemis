@@ -4,7 +4,7 @@
 
 Obiettivo della demo: ragazzo → appuntamento con ragazzi associati → prima registrazione esito/presenze e sessione automatica → inserimento, consultazione ed eliminazione delle attività svolte → storico del ragazzo.
 
-Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco per sessione/ragazzo ed eliminazione delle attività svolte. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Ulteriore semplificazione approvata: outcome accetta solo la prima registrazione da scheduled; anche le ripetizioni identiche sono rifiutate. Si controlla prima la versione: se superata, 409 stale_version; con versione corrente e stato diverso da scheduled, 409 invalid_appointment_state. Ogni registrazione riuscita restituisce 201, senza risposta alternativa 200. La ripetizione dell'annullamento resta consentita con versione corrente. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
+Inclusi: gestione ragazzi già completata; agenda con creazione, elenco, dettaglio e annullamento; prima registrazione delle presenze con esito completed/no_show e creazione automatica della sessione se esiste almeno un presente; creazione, elenco con il solo filtro facoltativo student_id ed eliminazione delle attività svolte. Il filtro session_id è rinviato. L'annullamento resta distinto dall'archiviazione del ragazzo. Nessun CRUD autonomo delle sessioni. Ulteriore semplificazione approvata: outcome accetta solo la prima registrazione da scheduled; anche le ripetizioni identiche sono rifiutate. Si controlla prima la versione: se superata, 409 stale_version; con versione corrente e stato diverso da scheduled, 409 invalid_appointment_state. Ogni registrazione riuscita restituisce 201, senza risposta alternativa 200. La ripetizione dell'annullamento resta consentita con versione corrente. Per correggere una prenotazione scheduled si può annullarla e ricrearla; per correggere un'attività si può eliminarla e reinserirla.
 
 Materie e tipologie di attività sono cataloghi precompilati nel database, da consultare e selezionare. Le loro scritture sono escluse dalla demo: le POST e la PATCH materie già implementate restano disponibili, senza rimozione o disabilitazione; non si completa la gestione dei cataloghi. Le prove Postman della PATCH materie restano non confermate e non bloccano questo MVP. ActivityType è una voce di catalogo; Activity è un'attività svolta, per cui restano incluse creazione, lettura ed eliminazione, mentre la modifica è rinviata.
 
@@ -108,7 +108,7 @@ I filtri sono facoltativi nelle richieste salvo specifica indicazione; P0 signif
 | GET /educators | is_active | q | Selezionare operatori assegnabili |
 | GET /students | q, state | educator_id | Trovare un ragazzo e distinguere attivi/archiviati |
 | GET /appointments | Nessuno; solo limit e offset | from, to, student_id, educator_id, status | Elenco completo paginato, senza filtri nel BASIC |
-| GET /activities | student_id, session_id | subject_id, activity_type_id, educator_id, from, to | Storico del ragazzo e attività dell'incontro |
+| GET /activities | student_id | session_id, subject_id, activity_type_id, educator_id, from, to | Storico del ragazzo |
 | GET /subjects | state | q | Selezione delle voci attive e gestione delle disattivate |
 | GET /activity-types | state | q | Come per le materie |
 | GET /documents | student_id, subject_id, without_subject | q, uploaded_by, unassigned | Materiali del ragazzo raggruppabili per materia, inclusi quelli senza materia |
@@ -299,7 +299,7 @@ Eliminazione solo se first_used_at è NULL e non esistono riferimenti: per subje
 
 ## Attività svolte e storico — creazione, lettura ed eliminazione nel BASIC
 
-Sono richieste POST, GET per session_id/student_id e DELETE. PATCH attività è rinviata; ActivityUpdate e le sue regole restano progettazione futura. Per correggere un'attività si può eliminarla e reinserirla. Il dettaglio singolo P1 resta rinviato. Queste attività sono distinte dalle tipologie precompilate.
+Sono richieste POST, GET con il solo filtro facoltativo student_id e DELETE. Senza filtro, elenco completo paginato. Il filtro session_id è rinviato: inviarlo restituisce 422. PATCH attività è rinviata; ActivityUpdate e le sue regole restano progettazione futura. Per correggere un'attività si può eliminarla e reinserirla. Il dettaglio singolo P1 resta rinviato. Queste attività sono distinte dalle tipologie precompilate.
 
 | Priorità | Metodo e percorso | Permesso | Richiesta → risposta |
 |---|---|---|---|
@@ -321,7 +321,7 @@ Tutti i ragazzi devono essere presenti nello stesso incontro. I cataloghi selezi
 
 ActivityRead: id, session_id, appointment_starts_at, educator (EducatorRead), subject e activity_type (ciascuno id/name/is_active), description, students (lista id/first_name/last_name), created_at, updated_at, updated_by (ActorRead), version, appointment_version. Data e operatore sono quelli correnti dell'appuntamento, comprese eventuali rettifiche storiche.
 
-Storico ragazzo: GET /activities?student_id=12. Attività incontro: GET /activities?session_id=30. La lista contiene già i dettagli necessari a visualizzazione e modifica; GET singola è rinviabile. Nessuna duplicazione dell'attività condivisa: activity_students associa i partecipanti.
+Storico ragazzo: GET /activities?student_id=12. Filtro per incontro GET /activities?session_id=30 rinviato, non ammesso nel BASIC. La lista contiene già i dettagli necessari a visualizzazione e modifica; GET singola è rinviabile. Nessuna duplicazione dell'attività condivisa: activity_students associa i partecipanti.
 
 Eliminazione rimuove solo attività e associazioni, non sessione o cataloghi. Aggiorna autore/data/versione dell'appuntamento, senza conservare il contenuto eliminato; risposta 204 con X-Appointment-Version. Errori: 404 risorse inesistenti; 409 versione superata, ragazzo non presente/non appartenente all'incontro o catalogo non selezionabile; 422 body/header non valido. I filtri temporali P1, quando implementati, useranno starts_at dell'appuntamento, anche rettificato, e non created_at dell'attività.
 
@@ -384,7 +384,7 @@ Errori specifici: 413 oltre 10.000.000 byte; 415 contenuto non PDF; 422 file vuo
 | GET /documents/{document_id} | GET /documents include DocumentRead; il file ha già una rotta P0 |
 | GET /appointments/{appointment_id}/outcome | GET /appointments/{appointment_id} include stato, session_id e presenze |
 | GET /sessions | GET /appointments + attività; nessuna vista autonoma sessioni necessaria all'MVP |
-| GET /sessions/{session_id} | GET /appointments/{session_id} + GET /activities?session_id=... |
+| GET /sessions/{session_id} | GET /appointments/{session_id} per il contesto; filtro attività per session_id rinviato |
 
 GET outcome richiederà E/P e risponderà 200 OutcomeRead oppure 404 se non ancora registrato. GET sessions richiederà E/P e risponderà Page[SessionRead]; filtri from, to, educator_id, student_id (quest'ultimo solo presenze effettive). GET session singola risponderà SessionRead o 404, anche quando la sessione è stata rimossa per tutti assenti. SessionRead: appointment_id, educator, starts_at, ends_at, participants, activities_count, created_at, updated_at, appointment_version, outcome_updated_by, outcome_updated_at. Il count riguarda tutte le attività della sessione; i partecipanti mantengono presenze/assenze. Le liste sessioni saranno ordinate per starts_at e appointment_id decrescenti; gli orari riflettono eventuali rettifiche.
 
